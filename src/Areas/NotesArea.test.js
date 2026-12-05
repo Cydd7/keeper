@@ -27,11 +27,21 @@ beforeEach(() => {
   restoreNote.mockResolvedValue();
 });
 
-function renderNotes(notes) {
+// Renders the notes as HomeScreen would after loading them, unless `overrides` says otherwise.
+function renderNotes(notes, overrides = {}) {
   const notify = jest.fn();
-  const props = { uid: "u1", notify };
-  const utils = render(<NotesArea {...props} notes={notes} />);
-  const rerenderWith = (next) => utils.rerender(<NotesArea {...props} notes={next} />);
+  const propsFor = (list) => ({
+    uid: "u1",
+    notify,
+    notes: list,
+    query: "",
+    totalCount: list.length,
+    loading: false,
+    loadFailed: false,
+    ...overrides,
+  });
+  const utils = render(<NotesArea {...propsFor(notes)} />);
+  const rerenderWith = (next) => utils.rerender(<NotesArea {...propsFor(next)} />);
   return { ...utils, rerenderWith, notify };
 }
 
@@ -197,4 +207,36 @@ test("a failed undo is reported in a toast", async () => {
   await waitFor(() =>
     expect(notify).toHaveBeenLastCalledWith({ message: "Couldn't restore the note." })
   );
+});
+
+const NO_NOTES = "Notes you add appear here.";
+const LOAD_FAILED = "Couldn't load your notes. Check your connection and reload the page.";
+
+test("shows a spinner while notes load", () => {
+  renderNotes([], { loading: true });
+
+  expect(screen.getByRole("progressbar", { name: "Loading notes" })).toBeTruthy();
+  expect(screen.queryByText(NO_NOTES)).toBeNull();
+});
+
+test("tells a new user where notes will appear", () => {
+  renderNotes([]);
+
+  expect(screen.getByText(NO_NOTES)).toBeTruthy();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+});
+
+test("says when nothing matches the search", () => {
+  renderNotes([], { query: "milk", totalCount: 2 });
+
+  expect(screen.getByText("No notes match “milk”.")).toBeTruthy();
+  expect(screen.queryByText(NO_NOTES)).toBeNull();
+});
+
+test("doesn't claim there are no notes when they failed to load", () => {
+  renderNotes([], { loadFailed: true });
+
+  expect(screen.getByText(LOAD_FAILED)).toBeTruthy();
+  expect(screen.queryByText(NO_NOTES)).toBeNull();
+  expect(screen.queryByRole("progressbar")).toBeNull();
 });

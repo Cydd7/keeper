@@ -4,6 +4,7 @@ import { Provider } from "react-redux";
 
 import Header from "./Header";
 import { store } from "../app/store";
+import { filterNotes } from "../components/filterNotes";
 
 const notes = [
   { id: "1", title: "Groceries (weekly)", content: "Milk, eggs, bread", createdTimestamp: 1700000004 },
@@ -12,14 +13,14 @@ const notes = [
   { id: "4", title: "Untitled", content: "", createdTimestamp: 1700000001 },
 ];
 
-// Stands in for HomeScreen: Header filters `notes` into the list shown below it.
+// Stands in for HomeScreen: Header reports the search, and the list below shows the matches.
 function NotesWithSearch() {
-  const [visibleNotes, setVisibleNotes] = useState([]);
+  const [query, setQuery] = useState("");
   return (
     <Provider store={store}>
-      <Header list={notes} setNotesList={setVisibleNotes} />
+      <Header onSearch={setQuery} />
       <ul>
-        {visibleNotes.map((note) => (
+        {filterNotes(notes, query).map((note) => (
           <li key={note.id}>{note.title}</li>
         ))}
       </ul>
@@ -69,4 +70,10 @@ test("clearing the search shows every note again", () => {
   searchFor("milk");
   searchFor("");
   expect(visibleTitles()).toEqual(["Groceries (weekly)", "Learning", "Ideas?", "Untitled"]);
+});
+
+test("the search box is labelled for screen readers", () => {
+  render(<NotesWithSearch />);
+
+  expect(screen.getByRole("search").contains(screen.getByRole("searchbox", { name: "Search notes" }))).toBe(true);
 });

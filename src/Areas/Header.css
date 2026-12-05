@@ -27,6 +27,7 @@
 }
 
 .Header-search-input {
+  appearance: none;
   flex: 4;
   padding: 8px 20px;
   box-sizing: border-box;
@@ -125,6 +126,7 @@
 
   .Header-search-input {
     width: 25vw;
+    padding: 8px 12px;
   }
   .Header-search-input:focus {
     width: 40vw;

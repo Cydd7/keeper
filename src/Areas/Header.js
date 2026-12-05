@@ -1,45 +1,21 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { getAuth, signOut } from "firebase/auth";
 import { useDispatch } from "react-redux";
 import { logout } from "../features/userSlice";
 import "./Header.css";
 
-//Taking in states of note, list of notes and - as props in Header funtion.
-function Header({ setNotesList, list, simple }) {
-  // Using state for value of search bar
-  const [sval, setSval] = useState("");
-  const [debouncedSval, setDebouncedSval] = useState("");
-
-  const searchInput = useRef(null);
-
+// The app bar. On the notes screen it has the search box and the sign-out
+// button; `simple` leaves just the name, for the sign-in and loading screens.
+function Header({ onSearch, simple }) {
+  const [search, setSearch] = useState("");
   const dispatch = useDispatch();
 
-  // This function gets triggered when search bar is updated with a character.
-  function update(event) {
-    setSval(event.target.value);
-  }
-
+  // Search once typing pauses for 300 ms, not on every keystroke.
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      setDebouncedSval(sval);
-    }, 300);
-    return () => {
-      clearTimeout(timeout);
-    };
-  }, [sval]);
-
-  useEffect(() => {
-    function search(val) {
-      if (list) {
-        let lowerCaseVal = val.toLowerCase()
-        var a = list.filter(
-          (item) => item.title?.toLowerCase().includes(lowerCaseVal) || item.content?.toLowerCase().includes(lowerCaseVal)
-        );
-        setNotesList(a);
-      }
-    }
-    search(debouncedSval);
-  }, [debouncedSval, list, setNotesList]);
+    if (!onSearch) return;
+    const timeout = setTimeout(() => onSearch(search), 300);
+    return () => clearTimeout(timeout);
+  }, [search, onSearch]);
 
   return (
     <div className="Header">
@@ -48,16 +24,16 @@ function Header({ setNotesList, list, simple }) {
         <>
           <form
             className="Header-search-form"
-            onSubmit={(e) => e.preventDefault()}
+            role="search"
+            onSubmit={(event) => event.preventDefault()}
           >
             <input
-              ref={searchInput}
-              onChange={update}
-              onSubmit={update}
-              name="Search-bar"
-              value={sval}
-              className="Header-search-input"
+              type="search"
+              aria-label="Search notes"
               placeholder="Search"
+              className="Header-search-input"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
             />
           </form>
 

@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Masonry from "masonry-layout";
 import Modal from "react-modal";
 import "./NotesArea.css";
+import Loader from "../components/Loader";
 import Note from "../components/Note";
 import NoteForm from "../components/NoteForm";
 import { deleteNote, restoreNote, updateNote } from "../components/Utils";
@@ -16,7 +17,15 @@ const GRID_OPTIONS = {
   transitionDuration: 0,
 };
 
-function NotesArea({ uid, notes, notify }) {
+function NotesArea({
+  uid,
+  notes,
+  query,
+  totalCount,
+  loading,
+  loadFailed,
+  notify,
+}) {
   // The note open in the edit dialog, with its edited title and body.
   const [editing, setEditing] = useState(null);
   const [visible, setVisible] = useState(false);
@@ -78,6 +87,15 @@ function NotesArea({ uid, notes, notify }) {
     setEditing(null);
   }
 
+  let message = null;
+  if (loadFailed) {
+    message = "Couldn't load your notes. Check your connection and reload the page.";
+  } else if (!loading && totalCount === 0) {
+    message = "Notes you add appear here.";
+  } else if (totalCount > 0 && notes.length === 0) {
+    message = `No notes match “${query}”.`;
+  }
+
   return (
     <div
       className={`NotesArea ${
@@ -104,6 +122,9 @@ function NotesArea({ uid, notes, notify }) {
           />
         )}
       </Modal>
+
+      {loading && <Loader label="Loading notes" />}
+      {message && <p className="NotesArea-message">{message}</p>}
 
       <div className="grid" ref={gridRef}>
         {notes.map((note) => (

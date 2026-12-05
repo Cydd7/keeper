@@ -22,6 +22,14 @@
   opacity: 1;
 }
 
+/* Loading failed, no notes yet, or nothing matches the search. */
+.NotesArea-message {
+  margin: 32px 16px 0;
+  text-align: center;
+  font-size: 2rem;
+  color: #9aa0a6;
+}
+
 .grid {
   width: 90vw;
   min-height: 100px;

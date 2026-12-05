@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { Provider } from "react-redux";
 import HomeScreen from "./HomeScreen";
 import { store } from "../app/store";
@@ -35,6 +35,10 @@ function renderHomeScreen() {
 
 beforeEach(() => {
   store.dispatch(login({ uid: "u1", email: "me@example.com" }));
+});
+
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 test("subscribes to the signed-in user's notes and unsubscribes on unmount", () => {
@@ -95,4 +99,35 @@ test("a failed load is reported in a toast", () => {
   expect(screen.getByRole("status").textContent).toContain(
     "Couldn't load your notes. Check your connection and reload the page."
   );
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.queryByText("Notes you add appear here.")).toBeNull();
+});
+
+test("shows a spinner until the notes arrive", () => {
+  let deliver;
+  subscribeToNotes.mockImplementation((uid, onNotes) => {
+    deliver = onNotes;
+    return () => {};
+  });
+  renderHomeScreen();
+  expect(screen.getByRole("progressbar", { name: "Loading notes" })).toBeTruthy();
+
+  act(() => deliver([groceries]));
+
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.getByRole("button", { name: /Groceries/ })).toBeTruthy();
+});
+
+test("searching shows only the matching notes", () => {
+  jest.useFakeTimers();
+  serveNotes([groceries, bank]);
+  renderHomeScreen();
+
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search notes" }), {
+    target: { value: "BANK" },
+  });
+  act(() => jest.advanceTimersByTime(300));
+
+  expect(screen.queryByRole("button", { name: /Groceries/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /Call the bank/ })).toBeTruthy();
 });
