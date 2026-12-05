@@ -3,10 +3,9 @@ import { getAuth, signOut } from "firebase/auth";
 import { useDispatch } from "react-redux";
 import { logout } from "../features/userSlice";
 import "./Header.css";
-import { initMasonry, closeMasonry } from "../features/masonrySlice";
 
 //Taking in states of note, list of notes and - as props in Header funtion.
-function Header({ msnry, setNotesList, list, simple }) {
+function Header({ setNotesList, list, simple }) {
   // Using state for value of search bar
   const [sval, setSval] = useState("");
   const [debouncedSval, setDebouncedSval] = useState("");
@@ -37,13 +36,10 @@ function Header({ msnry, setNotesList, list, simple }) {
           (item) => item.title?.toLowerCase().includes(lowerCaseVal) || item.content?.toLowerCase().includes(lowerCaseVal)
         );
         setNotesList(a);
-        // dispatch(closeMasonry());
-        dispatch(initMasonry(a));
       }
     }
-    console.log("debounced search value: ", debouncedSval);
-    search(debouncedSval, list);
-  }, [debouncedSval, list, dispatch, setNotesList]);
+    search(debouncedSval);
+  }, [debouncedSval, list, setNotesList]);
 
   return (
     <div className="Header">

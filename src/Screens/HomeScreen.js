@@ -8,14 +8,12 @@ import NotesArea from "../Areas/NotesArea";
 import { selectUser } from "../features/userSlice";
 import "./HomeScreen.css";
 import { subscribeToNotes } from "../components/Utils";
-var Masonry = require("masonry-layout");
 
 function HomeScreen() {
   const [notesList, setNotesList] = useState([]);
   const [list, setList] = useState([]);
   const [editNote, setEditNote] = useState({ title: "", content: "" });
   const user = useSelector(selectUser);
-  const [msnry, setMsnry] = useState(null);
 
   const uid = user.uid;
 
@@ -31,32 +29,15 @@ function HomeScreen() {
     );
   }, [uid]);
 
-  useEffect(() => {
-    // When notes are loaded initiate masonry
-    if (notesList.length!==0) {
-      setMsnry(
-        new Masonry(".grid", {
-          columnWidth: 0,
-          itemSelector: ".Note",
-          fitWidth: true,
-          gutter: 0,
-        })
-      );
-    }
-    return () => {};
-  }, [notesList]);
-
   return (
     <div className="HomeScreen">
-      <Header msnry={msnry} setNotesList={setNotesList} list={list} />
+      <Header setNotesList={setNotesList} list={list} />
       <CreateArea uid={uid} />
       <NotesArea
-        msnry={msnry}
-        notesList={notesList}
-        setNotesList={setNotesList}
+        uid={uid}
+        notes={notesList}
         editNote={editNote}
         setEditNote={setEditNote}
-        user={user}
       />
       <Footer />
     </div>

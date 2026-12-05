@@ -1,29 +1,44 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Masonry from "masonry-layout";
+import Modal from "react-modal";
 import "./NotesArea.css";
 import Note from "../components/Note";
-import { deleteNote, updateNote } from "../components/Utils";
 import NoteForm from "../components/NoteForm";
-import Modal from "react-modal";
-import { initMasonry, selectMasonry } from "../features/masonrySlice";
-import { useDispatch, useSelector } from "react-redux";
-// var Masonry = require("masonry-layout");
+import { deleteNote, updateNote } from "../components/Utils";
 
-function NotesArea({
-  msnry,
-  notesList,
-  setNotesList,
-  editNote,
-  setEditNote,
-  user,
-}) {
+// masonry-layout positions the cards. One instance lives as long as the grid
+// and re-lays it out whenever the notes change.
+const GRID_OPTIONS = {
+  itemSelector: ".Note",
+  columnWidth: 0,
+  fitWidth: true,
+  gutter: 0,
+  transitionDuration: 0,
+};
+
+function NotesArea({ uid, notes, editNote, setEditNote }) {
   const [modalIsOpen, setIsOpen] = useState(false);
   const [visible, setVisible] = useState(false);
-  // const masonryChange = useSelector(selectMasonry);
-  const dispatch = useDispatch();
+  const gridRef = useRef(null);
+  const masonryRef = useRef(null);
 
   useEffect(() => {
     setVisible(true);
   }, []);
+
+  useLayoutEffect(() => {
+    const masonry = new Masonry(gridRef.current, GRID_OPTIONS);
+    masonryRef.current = masonry;
+    return () => {
+      masonry.destroy();
+      masonryRef.current = null;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    masonryRef.current.reloadItems();
+    masonryRef.current.layout();
+  }, [notes]);
 
   // ! Modal
   Modal.setAppElement("#root");
@@ -41,82 +56,24 @@ function NotesArea({
       animation: "fadein 0.5s",
     },
   };
-  function openModal(id) {
-    Modal.noteData = id;
+  function openNote(note) {
+    Modal.noteData = note.id;
+    setEditNote({ title: note.title ?? "", content: note.content ?? "" });
     setIsOpen(true);
   }
-  function afterOpenModal() {
-    // references are now sync'd and can be accessed.
-  }
   function closeModal() {
-    const k = notesList.filter((createNote) => {
-      return createNote.id === Modal.noteData;
-    });
-    if (editNote.title !== k[0].title || editNote.content !== k[0].content) {
-      updateNote(user.uid, Modal.noteData, editNote).catch((error) =>
+    const original = notes.find((note) => note.id === Modal.noteData);
+    if (
+      editNote.title !== original.title ||
+      editNote.content !== original.content
+    ) {
+      updateNote(uid, Modal.noteData, editNote).catch((error) =>
         alert(error.message)
       );
       setEditNote({ title: "", content: "" });
     }
     setIsOpen(false);
-    const time = new Date().getTime();
-    dispatch(initMasonry(time));
   }
-
-  // ! Masonry
-
-  function reloadMasonry() {
-    msnry.layout();
-    msnry.reloadItems();
-  }
-
-  // Forcing masonry layout when NotesArea mounts
-  // *This will only trigger when msnry is changed from null -> Masonry
-
-  useEffect(() => {
-    // if (msnry && notesList !== []) {
-    //   // msnry.layout();
-    //   // msnry.reloadItems();
-    //   if (notesList !== []) {
-    //     setVisible(true);
-    //     console.log("called", notesList);
-    //   }
-    //   const int = setInterval(() => {
-    //     msnry.layout();
-    //     msnry.reloadItems();
-    //   }, 1000);
-    //   setTimeout(() => {
-    //     clearInterval(int);
-    //   }, 3000);
-    //   function out() {
-    //     console.log("layout is complete");
-    //   }
-    //   console.log("msnry: ", msnry);
-    //   // Adding event listener for completing layout
-    //   msnry.on("layoutComplete", out);
-    //   return () => {
-    //     // Removing event listener for completing layout
-    //     msnry.off("layoutComplete", out);
-    //   };
-    // }
-  }, [msnry, notesList]);
-
-  // // Runs whenever search bar is updated
-  // useEffect(() => {
-  //   console.log("msnry: ", msnry);
-  //   if (msnry) {
-  //     const int = setInterval(() => {
-  //       msnry.layout();
-  //       msnry.reloadItems();
-  //     }, 500);
-  //     setTimeout(() => {
-  //       clearInterval(int);
-  //     }, 3000);
-  //   }
-  // }, [masonryChange, msnry]);
-
-  // console.log("createNote: ", createNote);
-  // console.log("editnote: ", editNote);
 
   return (
     <div
@@ -124,60 +81,34 @@ function NotesArea({
         visible ? "NotesArea-visible" : "NotesArea-invisible"
       }`}
     >
-      <div>
-        <Modal
-          isOpen={modalIsOpen}
-          onAfterOpen={afterOpenModal}
-          onRequestClose={closeModal}
-          style={customModalStyles}
-          contentLabel="Example Modal"
-        >
-          <NoteForm
-            title={editNote.title}
-            content={editNote.content}
-            onChange={setEditNote}
-            onSubmit={closeModal}
-            submitLabel="Close"
-            className="Note-form-editing"
+      <Modal
+        isOpen={modalIsOpen}
+        onRequestClose={closeModal}
+        style={customModalStyles}
+        contentLabel="Example Modal"
+      >
+        <NoteForm
+          title={editNote.title}
+          content={editNote.content}
+          onChange={setEditNote}
+          onSubmit={closeModal}
+          submitLabel="Close"
+          className="Note-form-editing"
+        />
+      </Modal>
+
+      <div className="grid" ref={gridRef}>
+        {notes.map((note) => (
+          <Note
+            key={note.id}
+            title={note.title}
+            content={note.content}
+            onOpen={() => openNote(note)}
+            onDelete={() =>
+              deleteNote(uid, note.id).catch((error) => alert(error.message))
+            }
           />
-        </Modal>
-      </div>
-
-      <div className="NotesArea-reload-bar">
-        <button className="NotesArea-btn" onClick={reloadMasonry}>
-          <i className="fa fa-refresh light"></i>
-        </button>
-      </div>
-
-      <div className="grid">
-        {notesList.map((createNote, index) => {
-          return (
-            <Note
-              key={index}
-              id={createNote.id}
-              title={createNote.title}
-              content={createNote.content}
-              onEditing={() => {
-                openModal(createNote.id);
-              }}
-              onDeleting={() =>
-                deleteNote(user.uid, createNote.id).catch((error) =>
-                  alert(error.message)
-                )
-              }
-              open={() => {
-                openModal(createNote.id);
-                const a = notesList.filter((x) => {
-                  return x.id === createNote.id;
-                });
-                setEditNote({
-                  title: a[0].title ?? "",
-                  content: a[0].content ?? "",
-                });
-              }}
-            />
-          );
-        })}
+        ))}
       </div>
     </div>
   );

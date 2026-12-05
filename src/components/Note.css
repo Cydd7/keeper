@@ -11,7 +11,7 @@
   cursor: pointer;
   /* font-size: 12px; */
 }
-.Note-main > h1 {
+.Note-main > h2 {
   font-size: 2.2rem;
   line-height: 2.4rem;
   font-weight: 600;
@@ -24,8 +24,9 @@
 .Note-main > p {
   font-size: 2rem;
   margin-bottom: 10px;
-  white-space: normal;
-  word-wrap: break-word;
+  /* Keep the line breaks people type. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   overflow: hidden;
   max-height: 30rem;
 }
@@ -34,12 +35,11 @@
   position: absolute;
   display: flex;
   flex-direction: row;
-  justify-content: end;
+  justify-content: flex-end;
   width: 90%;
 }
 
-.Note-delete,
-.Note-edit {
+.Note-delete {
   cursor: pointer;
   width: 35px;
   height: 35px;
@@ -59,11 +59,24 @@
   font-size: 1.8rem;
 }
 .Note:hover .Note-delete,
-.Note:hover .Note-edit {
+.Note:focus-within .Note-delete {
   opacity: 1;
 }
-.Note-delete:hover,
-.Note-edit:hover {
+
+/* Touch screens have no hover, so the delete button is always shown there. */
+@media (hover: none) {
+  .Note-delete {
+    opacity: 1;
+  }
+}
+
+.Note-main:focus-visible,
+.Note-delete:focus-visible {
+  outline: 2px solid #f5ba13;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.Note-delete:hover {
   background-color: rgba(128, 128, 128, 0.3);
 }
 
