@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import CreateArea from "./CreateArea";
 import { addNote } from "../components/Utils";
 
@@ -60,4 +60,34 @@ test("a failed save is reported in a toast", async () => {
   await waitFor(() =>
     expect(notify).toHaveBeenCalledWith({ message: "Couldn't save your note. Check your connection and try again." })
   );
+});
+
+// Firestore only rejects a write the server refuses (offline writes wait), so
+// the note is put back for the person to keep or copy.
+test("a failed save puts the note back in the form", async () => {
+  addNote.mockRejectedValue(new Error("permission-denied"));
+  renderCreateArea();
+  type("Title", "Dentist");
+  type("Note", "Tuesday 3pm");
+
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  });
+
+  expect(screen.getByLabelText("Title").value).toBe("Dentist");
+  expect(screen.getByLabelText("Note").value).toBe("Tuesday 3pm");
+});
+
+test("a failed save doesn't replace a note typed since", async () => {
+  let refuseSave;
+  addNote.mockReturnValue(new Promise((resolve, reject) => (refuseSave = reject)));
+  const { notify } = renderCreateArea();
+  type("Note", "Milk");
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  type("Note", "Eggs");
+
+  await act(async () => refuseSave(new Error("permission-denied")));
+
+  expect(notify).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText("Note").value).toBe("Eggs");
 });
