@@ -34,7 +34,7 @@ function Header({ msnry, setNotesList, list, simple }) {
       if (list) {
         let lowerCaseVal = val.toLowerCase()
         var a = list.filter(
-          (item) => item.title?.toLowerCase().search(lowerCaseVal) >= 0 || item.content?.toLowerCase().search(lowerCaseVal) >= 0
+          (item) => item.title?.toLowerCase().includes(lowerCaseVal) || item.content?.toLowerCase().includes(lowerCaseVal)
         );
         setNotesList(a);
         // dispatch(closeMasonry());

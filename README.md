@@ -1,46 +1,158 @@
-# Getting Started with Create React App and Redux
+# Keeper
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app), using the [Redux](https://redux.js.org/) and [Redux Toolkit](https://redux-toolkit.js.org/) template.
+Keeper is a Google Keep–style note-taking web app built with React, Redux Toolkit and Firebase. Sign up with an email and password, jot down notes, and find them again with instant search. Notes are stored per user in Cloud Firestore and stay in sync across tabs and devices.
 
-## Available Scripts
+**Live demo:** <https://keep-model.web.app>. The sign-in form is prefilled with a demo account.
 
-In the project directory, you can run:
+## Features
 
-### `npm start`
+- **Accounts:** sign up and sign in with email and password (Firebase Authentication). Sessions persist across reloads.
+- **Notes:** add notes with a title and a body, click a note to edit it in a pop-up (changes are saved when you close it), and delete it with the bin icon.
+- **Real-time sync:** notes are streamed from Firestore with a live listener, newest first. Editing a note moves it to the top.
+- **Search:** the search bar filters notes by title and content as you type.
+- **Masonry grid:** notes are laid out as cards in a staggered grid. The ↻ button re-flows it.
+- **Dark theme.**
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Tech stack
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+| Area | Tools |
+| --- | --- |
+| UI | React 19, bootstrapped with Create React App (`react-scripts` 5) |
+| State | Redux Toolkit, React Redux |
+| Routing | React Router 7 |
+| Backend | Firebase 13: Authentication, Cloud Firestore, Analytics |
+| Layout and widgets | masonry-layout, react-modal, MUI (loading spinner), Font Awesome icons |
+| Hosting | Firebase Hosting |
 
-### `npm test`
+## Getting started
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### Prerequisites
 
-### `npm run build`
+- Node.js 24.12 or later (the minimum Firebase 13 requires) and npm
+- A [Firebase](https://firebase.google.com/) project (the free Spark plan is enough)
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### 1. Install dependencies
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```bash
+git clone https://github.com/Cydd7/keeper.git
+cd keeper
+npm install
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+### 2. Configure Firebase
 
-### `npm run eject`
+In the [Firebase console](https://console.firebase.google.com/):
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+1. Create a project with **Google Analytics** enabled. The app initialises Analytics on start-up.
+2. Register a **Web app** and keep the `firebaseConfig` values it shows you.
+3. Under **Authentication → Sign-in method**, enable **Email/Password**.
+4. Create a **Cloud Firestore** database and set its security rules so that each user can only reach their own notes:
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+   ```
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /users/{userId}/notes/{noteId} {
+         allow read, write: if request.auth != null && request.auth.uid == userId;
+       }
+     }
+   }
+   ```
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+### 3. Add your environment variables
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+Create a `.env` file in the project root (it is git-ignored) and replace each placeholder with the matching value from your web app's config:
 
-## Learn More
+```dotenv
+REACT_APP_FIREBASE_API_KEY=<apiKey>
+REACT_APP_FIREBASE_AUTH_DOMAIN=<authDomain>
+REACT_APP_FIREBASE_PROJECT_ID=<projectId>
+REACT_APP_FIREBASE_STORAGE_BUCKET=<storageBucket>
+REACT_APP_FIREBASE_MESSAGING_SENDER_ID=<messagingSenderId>
+REACT_APP_FIREBASE_APP_ID=<appId>
+REACT_APP_FIREBASE_MEASUREMENT_ID=<measurementId>
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+These values are compiled into the JavaScript bundle. That is normal for Firebase web apps: the config only identifies your project, and the security rules above are what protect the data.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+### 4. Run the app
+
+```bash
+npm start
+```
+
+Then open <http://localhost:3000>. The sign-in form is prefilled with the live demo's account, which doesn't exist in your new project: enter an email and password and click **Sign up now** to create an account.
+
+> **Blank page?** If the page stays empty and the browser console shows `Missing App configuration value` (`installations/missing-app-config-values`), the Firebase variables weren't loaded. Check that `.env` is in the project root, then restart `npm start`. Create React App only reads `.env` when it starts.
+
+## Available scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Runs the development server at <http://localhost:3000> with hot reloading |
+| `npm run build` | Builds an optimised production bundle into `build/` |
+| `npm test` | Runs the Jest tests in watch mode; `CI=true npm test` runs them once |
+
+## Deployment
+
+The project is set up for [Firebase Hosting](https://firebase.google.com/docs/hosting): `firebase.json` serves the `build/` folder and rewrites every path to `index.html`, so client-side routes survive a page refresh.
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase use --add      # pick your Firebase project
+npm run build
+firebase deploy --only hosting
+```
+
+- `.firebaserc` points at the original project (`keep-model`). `firebase use --add` adds yours and switches to it.
+- `npm run build` reads `.env` at build time, so build on a machine that has it.
+- CI services such as GitHub Actions set `CI=true`, which makes Create React App treat lint warnings as errors. The project currently has some, so the build fails there unless you fix them or build with `CI=false npm run build`.
+
+## Project structure
+
+```
+keeper/
+├── public/
+│   ├── index.html        HTML shell: loads Font Awesome and the theme stylesheet
+│   └── evening.css       global dark theme
+├── src/
+│   ├── index.js          entry point: wraps <App> in the Redux store provider
+│   ├── App.js            auth listener and routing: loading → sign-in → notes
+│   ├── firebase.js       initialises Firebase from the REACT_APP_FIREBASE_* variables
+│   ├── app/store.js      Redux store
+│   ├── features/         Redux slices: signed-in user, masonry layout
+│   ├── Screens/          LoginScreen, HomeScreen, LoadingScreen
+│   ├── Areas/            Header (search, sign-out), CreateArea (note editor),
+│   │                     NotesArea (grid and edit pop-up), Footer, RichTextbox
+│   ├── components/       Note card, Loader, Utils (auth and Firestore helpers)
+│   └── assets/images/    icons
+├── firebase.json         Firebase Hosting config
+└── .firebaserc           default Firebase project
+```
+
+Component styles live in `.css` files alongside each component.
+
+### Data model
+
+Each user's notes live in their own Firestore sub-collection:
+
+```
+users/{uid}/notes/{noteId}
+    title             string
+    content           string
+    createdTimestamp  number   Unix seconds; reset on every edit and used for newest-first ordering
+```
+
+### Routes
+
+Both routes need a signed-in user; anyone signed out sees the sign-in screen.
+
+| Path | Screen |
+| --- | --- |
+| `/` | Notes |
+| `/r` | Experimental rich-text editor prototype (not linked from the UI) |
+
+### Theme
+
+`public/index.html` contains a time-of-day switcher meant to load `evening.css` at night and `morning.css` during the day. The hour is currently hard-coded to 19 and there is no `morning.css` yet, so the dark evening theme always loads.
