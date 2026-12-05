@@ -27,3 +27,30 @@
   min-height: 100px;
   margin: 16px auto 0;
 }
+
+/* The edit dialog: an opaque card over the dimmed page, above the header. */
+.EditNote-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 10vh 16px;
+  overflow-y: auto;
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.EditNote {
+  box-sizing: border-box;
+  width: min(600px, 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background-color: hsl(225, 6%, 16%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* The dialog itself takes focus when it opens; its fields show their own focus. */
+.EditNote:focus {
+  outline: none;
+}

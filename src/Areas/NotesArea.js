@@ -16,8 +16,9 @@ const GRID_OPTIONS = {
   transitionDuration: 0,
 };
 
-function NotesArea({ uid, notes, editNote, setEditNote }) {
-  const [modalIsOpen, setIsOpen] = useState(false);
+function NotesArea({ uid, notes }) {
+  // The note open in the edit dialog, with its edited title and body.
+  const [editing, setEditing] = useState(null);
   const [visible, setVisible] = useState(false);
   const gridRef = useRef(null);
   const masonryRef = useRef(null);
@@ -40,39 +41,19 @@ function NotesArea({ uid, notes, editNote, setEditNote }) {
     masonryRef.current.layout();
   }, [notes]);
 
-  // ! Modal
-  Modal.setAppElement("#root");
-  const customModalStyles = {
-    overlay: {
-      backgroundColor: "rgba(0,0,0,0.4)",
-      animation: "fadein 0.5s",
-    },
-    content: {
-      margin: "10vh auto",
-      width: "50%",
-      padding: "0px",
-      borderRadius: "7px",
-      backgroundColor: "rgba(40,40,40,0.9)",
-      animation: "fadein 0.5s",
-    },
-  };
-  function openNote(note) {
-    Modal.noteData = note.id;
-    setEditNote({ title: note.title ?? "", content: note.content ?? "" });
-    setIsOpen(true);
+  function openEditor(note) {
+    setEditing({ note, title: note.title ?? "", content: note.content ?? "" });
   }
-  function closeModal() {
-    const original = notes.find((note) => note.id === Modal.noteData);
-    if (
-      editNote.title !== original.title ||
-      editNote.content !== original.content
-    ) {
-      updateNote(uid, Modal.noteData, editNote).catch((error) =>
+
+  // Closing the dialog, by any route, saves what changed.
+  function closeEditor() {
+    const { note, title, content } = editing;
+    if (title !== (note.title ?? "") || content !== (note.content ?? "")) {
+      updateNote(uid, note.id, { title, content }).catch((error) =>
         alert(error.message)
       );
-      setEditNote({ title: "", content: "" });
     }
-    setIsOpen(false);
+    setEditing(null);
   }
 
   return (
@@ -82,19 +63,24 @@ function NotesArea({ uid, notes, editNote, setEditNote }) {
       }`}
     >
       <Modal
-        isOpen={modalIsOpen}
-        onRequestClose={closeModal}
-        style={customModalStyles}
-        contentLabel="Example Modal"
+        isOpen={editing !== null}
+        onRequestClose={closeEditor}
+        contentLabel="Edit note"
+        className="EditNote"
+        overlayClassName="EditNote-overlay"
       >
-        <NoteForm
-          title={editNote.title}
-          content={editNote.content}
-          onChange={setEditNote}
-          onSubmit={closeModal}
-          submitLabel="Close"
-          className="Note-form-editing"
-        />
+        {editing && (
+          <NoteForm
+            title={editing.title}
+            content={editing.content}
+            onChange={(fields) =>
+              setEditing((current) => ({ ...current, ...fields }))
+            }
+            onSubmit={closeEditor}
+            submitLabel="Close"
+            className="Note-form-editing"
+          />
+        )}
       </Modal>
 
       <div className="grid" ref={gridRef}>
@@ -103,7 +89,7 @@ function NotesArea({ uid, notes, editNote, setEditNote }) {
             key={note.id}
             title={note.title}
             content={note.content}
-            onOpen={() => openNote(note)}
+            onOpen={() => openEditor(note)}
             onDelete={() =>
               deleteNote(uid, note.id).catch((error) => alert(error.message))
             }

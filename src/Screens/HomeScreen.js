@@ -12,7 +12,6 @@ import { subscribeToNotes } from "../components/Utils";
 function HomeScreen() {
   const [notesList, setNotesList] = useState([]);
   const [list, setList] = useState([]);
-  const [editNote, setEditNote] = useState({ title: "", content: "" });
   const user = useSelector(selectUser);
 
   const uid = user.uid;
@@ -33,12 +32,7 @@ function HomeScreen() {
     <div className="HomeScreen">
       <Header setNotesList={setNotesList} list={list} />
       <CreateArea uid={uid} />
-      <NotesArea
-        uid={uid}
-        notes={notesList}
-        editNote={editNote}
-        setEditNote={setEditNote}
-      />
+      <NotesArea uid={uid} notes={notesList} />
       <Footer />
     </div>
   );
