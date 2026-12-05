@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import Modal from "react-modal";
 import { Provider } from "react-redux";
 import HomeScreen from "./HomeScreen";
 import { store } from "../app/store";
 import { login } from "../features/userSlice";
-import { deleteNote, restoreNote, subscribeToNotes } from "../components/Utils";
+import { deleteNote, restoreNote, subscribeToNotes, updateNote } from "../components/Utils";
 
 jest.mock("../components/Utils", () => ({
   subscribeToNotes: jest.fn(),
@@ -20,11 +21,13 @@ jest.mock("masonry-layout", () =>
   }
 );
 
-// react-modal looks up the #root element, as it does in public/index.html.
+// The app renders into #root, as in public/index.html, and src/index.js tells
+// react-modal to hide it from screen readers while a dialog is open.
 function renderHomeScreen() {
   const root = document.createElement("div");
   root.id = "root";
   document.body.appendChild(root);
+  Modal.setAppElement(root);
   return render(
     <Provider store={store}>
       <HomeScreen />
@@ -130,4 +133,24 @@ test("searching shows only the matching notes", () => {
 
   expect(screen.queryByRole("button", { name: /Groceries/ })).toBeNull();
   expect(screen.getByRole("button", { name: /Call the bank/ })).toBeTruthy();
+});
+
+test("a failed save is announced over the reopened note", async () => {
+  serveNotes([groceries, bank]);
+  updateNote.mockRejectedValue(new Error("permission-denied"));
+  renderHomeScreen();
+  fireEvent.click(screen.getByRole("button", { name: /Groceries/ }));
+  const dialog = screen.getByRole("dialog", { name: "Edit note" });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: "Note" }), {
+    target: { value: "Milk\nTea" },
+  });
+
+  await act(async () => {
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  });
+
+  expect(screen.getByRole("dialog", { name: "Edit note" })).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toContain(
+    "Couldn't save your note. Check your connection and try again."
+  );
 });
