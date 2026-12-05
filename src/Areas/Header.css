@@ -20,6 +20,11 @@
   color: #444;
 }
 
+/* The yellow focus ring would vanish against the yellow bar. */
+.Header :focus-visible {
+  outline-color: #202124;
+}
+
 .Header-search-form {
   border: 2px solid #0000;
   border-radius: 4px;
@@ -33,13 +38,12 @@
   box-sizing: border-box;
   font-size: 16px;
   border: 1px solid transparent;
-  outline: none;
   border-radius: 4px;
 
   background-color: #333;
   width: 15vw;
   box-shadow: 0 0 0.3em 0.2em #0003 inset;
-  transition: all 0.5s ease-in-out;
+  transition: width 0.5s ease-in-out;
 }
 .Header-search-input:focus {
   width: 25vw;
@@ -71,14 +75,19 @@
   letter-spacing: 2px;
   cursor: pointer;
   text-transform: uppercase;
-  outline: none;
   border: none;
   border-radius: 4px;
 
   background-color: #ae8000;
   box-shadow: 0 0 0.3em 0.2em #0003 inset;
-  transition: all 0.7s ease;
+  transition: box-shadow 0.7s ease, background-color 0.7s ease;
 }
+/* Phones get the power icon instead of the words (see the 450px rule below). */
+.Header-logout-btn .Header-logout-icon {
+  display: none;
+  color: #333;
+}
+
 .Header-logout-btn:hover {
   box-shadow: 0 0 0.3em 0.2em #0000 inset;
   background-color: #0000;
@@ -138,5 +147,11 @@
   .Header-logout-btn {
     font-size: 20px;
     letter-spacing: 1px;
+  }
+  .Header-logout-btn .Header-logout-text {
+    display: none;
+  }
+  .Header-logout-btn .Header-logout-icon {
+    display: inline-block;
   }
 }

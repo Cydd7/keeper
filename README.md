@@ -11,6 +11,7 @@ Keeper is a Google Keep–style note-taking web app built with React, Redux Tool
 - **Real-time sync:** notes are streamed from Firestore with a live listener, newest first. Editing a note moves it to the top.
 - **Search:** the search bar filters notes by title and content as you type.
 - **Masonry grid:** notes are laid out as cards in a staggered grid that re-flows by itself as notes change and the window resizes.
+- **Keyboard support:** Tab moves through the notes and buttons with a visible focus ring, Enter or Space opens a note, Escape closes the editor and saves it, and Enter in a title moves on to the note's body.
 - **Dark theme.**
 
 ## Tech stack

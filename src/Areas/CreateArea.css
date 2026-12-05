@@ -1,10 +1,4 @@
 .CreateArea .Note-form {
-  width: 40%;
-  margin: 10% auto 10% auto;
-}
-
-@media only screen and (max-width: 700px) {
-  .CreateArea .Note-form {
-    width: 60%;
-  }
+  width: min(600px, calc(100% - 32px));
+  margin: 32px auto;
 }

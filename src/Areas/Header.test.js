@@ -47,6 +47,7 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.useRealTimers();
+  jest.restoreAllMocks();
 });
 
 test.each([
@@ -76,4 +77,20 @@ test("the search box is labelled for screen readers", () => {
   render(<NotesWithSearch />);
 
   expect(screen.getByRole("search").contains(screen.getByRole("searchbox", { name: "Search notes" }))).toBe(true);
+});
+
+test("the sign-out button is labelled for screen readers", () => {
+  // Phones get an icon-only button, so its name mustn't depend on the screen width.
+  const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+  const width = window.innerWidth;
+  window.innerWidth = 400;
+  try {
+    render(<NotesWithSearch />);
+  } finally {
+    window.innerWidth = width;
+  }
+
+  const signOut = screen.getByRole("button", { name: "Sign out" });
+  expect(signOut.querySelector(".Header-logout-icon").getAttribute("aria-hidden")).toBe("true");
+  expect(consoleError).not.toHaveBeenCalled();
 });

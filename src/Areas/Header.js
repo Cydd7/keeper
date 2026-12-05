@@ -39,17 +39,19 @@ function Header({ onSearch, simple }) {
 
           <div className="Header-logout">
             <button
+              type="button"
               className="Header-logout-btn"
+              aria-label="Sign out"
               onClick={() => {
                 dispatch(logout());
                 signOut(getAuth());
               }}
             >
-              {window.innerWidth > 450 ? (
-                "Sign out"
-              ) : (
-                <i style={{ color: "#333" }} class="fa fa-power-off solid"></i>
-              )}
+              <span className="Header-logout-text">Sign out</span>
+              <i
+                className="fa fa-power-off Header-logout-icon"
+                aria-hidden="true"
+              />
             </button>
           </div>
         </>

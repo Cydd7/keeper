@@ -77,7 +77,6 @@ input:-webkit-autofill:nth-child(2) {
   width: 100%;
   background: rgba(0, 0, 0, 0.3);
   border: none;
-  outline: none;
   padding: 10px;
   font-size: 13px;
   color: #fff;
@@ -105,7 +104,6 @@ input:-webkit-autofill:nth-child(2) {
   font-size: 16px;
   margin: 30px auto 15px auto;
   padding: 10px;
-  outline: none;
   border: 1px solid transparent;
   color: #f5ba13;
   text-transform: uppercase;
@@ -113,7 +111,7 @@ input:-webkit-autofill:nth-child(2) {
   cursor: pointer;
   background-color: transparent;
   border-radius: 4px;
-  transition: all 0.5s ease;
+  transition: border-color 0.5s ease, box-shadow 0.5s ease, transform 0.5s ease;
 }
 
 .Login-box-btn:hover:not(:disabled) {

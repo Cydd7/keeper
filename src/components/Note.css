@@ -47,7 +47,7 @@
   border-radius: 50%;
   background: transparent;
   opacity: 0;
-  transition: all 0.4s;
+  transition: opacity 0.4s, background-color 0.4s;
 
   display: flex;
   align-items: center;
@@ -74,6 +74,8 @@
 .Note-delete:focus-visible {
   outline: 2px solid #f5ba13;
   outline-offset: 2px;
+}
+.Note-main:focus-visible {
   border-radius: 4px;
 }
 .Note-delete:hover {

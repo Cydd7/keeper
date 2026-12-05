@@ -1,7 +1,12 @@
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Navigate,
+  Routes,
+  Route,
+} from "react-router-dom";
 
 import { login, logout, selectUser } from "./features/userSlice";
 import HomeScreen from "./Screens/HomeScreen";
@@ -41,6 +46,7 @@ function App() {
           <Routes>
             <Route path="/" element={<HomeScreen />} />
             <Route path="/r" element={<RichTextbox />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         )}
       </Router>
