@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import Masonry from "masonry-layout";
 import Modal from "react-modal";
 import NotesArea from "./NotesArea";
@@ -184,6 +184,35 @@ test("a failed save is reported in a toast", async () => {
   await waitFor(() =>
     expect(notify).toHaveBeenCalledWith({ message: "Couldn't save your note. Check your connection and try again." })
   );
+});
+
+// Firestore only rejects a write the server refuses (offline writes wait), so
+// the dialog comes back with the changes for the person to keep or copy.
+test("a failed save reopens the note with the changes", async () => {
+  updateNote.mockRejectedValue(new Error("permission-denied"));
+  const { field, close } = openGroceries();
+  fireEvent.change(field("Note"), { target: { value: "Milk\nTea" } });
+
+  await act(async () => close());
+
+  const dialog = screen.getByRole("dialog", { name: "Edit note" });
+  expect(within(dialog).getByRole("textbox", { name: "Title" }).value).toBe("Groceries");
+  expect(within(dialog).getByRole("textbox", { name: "Note" }).value).toBe("Milk\nTea");
+});
+
+test("a failed save doesn't replace a note opened since", async () => {
+  let refuseSave;
+  updateNote.mockReturnValue(new Promise((resolve, reject) => (refuseSave = reject)));
+  const { field, close, notify } = openGroceries();
+  fireEvent.change(field("Note"), { target: { value: "Milk\nTea" } });
+  close();
+  fireEvent.click(screen.getByRole("button", { name: /Call the bank/ }));
+
+  await act(async () => refuseSave(new Error("permission-denied")));
+
+  expect(notify).toHaveBeenCalledTimes(1);
+  const dialog = screen.getByRole("dialog", { name: "Edit note" });
+  expect(within(dialog).getByRole("textbox", { name: "Title" }).value).toBe("Call the bank");
 });
 
 test("a failed delete is reported in a toast", async () => {

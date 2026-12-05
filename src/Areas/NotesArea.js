@@ -70,7 +70,8 @@ function NotesArea({
   }
 
   // Closing the dialog, by any route, saves what changed. A note emptied of
-  // everything is deleted instead, with Undo.
+  // everything is deleted instead, with Undo. If the save is refused, the
+  // dialog comes back with the changes, unless another note is open by then.
   function closeEditor() {
     const { note, title, content } = editing;
     const changed =
@@ -78,11 +79,12 @@ function NotesArea({
     if (changed && title.trim() === "" && content.trim() === "") {
       removeNote(note, "Empty note deleted");
     } else if (changed) {
-      updateNote(uid, note.id, { title, content }).catch(() =>
+      updateNote(uid, note.id, { title, content }).catch(() => {
         notify({
           message: "Couldn't save your note. Check your connection and try again.",
-        })
-      );
+        });
+        setEditing((current) => current ?? { note, title, content });
+      });
     }
     setEditing(null);
   }
