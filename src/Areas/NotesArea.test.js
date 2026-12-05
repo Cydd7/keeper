@@ -130,6 +130,16 @@ test("Escape closes the dialog and saves", () => {
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+test("clicking outside the dialog closes it and saves", () => {
+  const { dialog, field } = openGroceries();
+
+  fireEvent.change(field("Note"), { target: { value: "Milk\nTea" } });
+  fireEvent.click(dialog.closest(".EditNote-overlay"));
+
+  expect(updateNote).toHaveBeenCalledWith("u1", "a", { title: "Groceries", content: "Milk\nTea" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 test("focus returns to the note after closing", () => {
   const { groceriesCard, dialog, close } = openGroceries();
   expect(dialog.contains(document.activeElement)).toBe(true);

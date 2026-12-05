@@ -91,6 +91,25 @@ test("a second delete replaces the first Undo", () => {
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 });
 
+test("signing out with a toast showing takes the toast and its timer away", () => {
+  jest.useFakeTimers();
+  serveNotes([groceries, bank]);
+  deleteNote.mockResolvedValue();
+  const { unmount } = renderHomeScreen();
+  fireEvent.click(
+    within(screen.getByRole("button", { name: /Groceries/ }).closest(".Note")).getByRole(
+      "button",
+      { name: "Delete note" }
+    )
+  );
+  expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+
+  unmount();
+
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(jest.getTimerCount()).toBe(0);
+});
+
 test("a failed load is reported in a toast", () => {
   subscribeToNotes.mockImplementation((uid, onNotes, onError) => {
     onError(new Error("permission-denied"));
