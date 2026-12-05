@@ -210,6 +210,20 @@ test("a failed save reopens the note with the changes", async () => {
   expect(within(dialog).getByRole("textbox", { name: "Note" }).value).toBe("Milk\nTea");
 });
 
+test("closing a reopened note tries the save again", async () => {
+  updateNote.mockRejectedValueOnce(new Error("permission-denied"));
+  const { field, close } = openGroceries();
+  fireEvent.change(field("Note"), { target: { value: "Milk\nTea" } });
+  await act(async () => close());
+
+  const reopened = screen.getByRole("dialog", { name: "Edit note" });
+  fireEvent.click(within(reopened).getByRole("button", { name: "Close" }));
+
+  expect(updateNote).toHaveBeenCalledTimes(2);
+  expect(updateNote).toHaveBeenLastCalledWith("u1", "a", { title: "Groceries", content: "Milk\nTea" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 test("a failed save doesn't replace a note opened since", async () => {
   let refuseSave;
   updateNote.mockReturnValue(new Promise((resolve, reject) => (refuseSave = reject)));
