@@ -12,9 +12,16 @@ import {
   addNote,
   deleteNote,
   restoreNote,
+  signIn,
+  signUp,
   subscribeToNotes,
   updateNote,
 } from "./Utils";
+import {
+  createUserWithEmailAndPassword,
+  getAuth,
+  signInWithEmailAndPassword,
+} from "../firebase";
 
 jest.mock("../firebase", () => ({
   __esModule: true,
@@ -123,4 +130,23 @@ test("restoreNote puts a deleted note back under its id with its original timest
     { path: "users/u1/notes/a" },
     { title: "T", content: "C", createdTimestamp: 5 }
   );
+});
+
+test("signIn signs in to Firebase Auth and passes on its result", () => {
+  getAuth.mockReturnValue("auth");
+  const result = Promise.resolve("credential");
+  signInWithEmailAndPassword.mockReturnValue(result);
+
+  expect(signIn("me@example.com", "hunter22")).toBe(result);
+  expect(signInWithEmailAndPassword).toHaveBeenCalledWith("auth", "me@example.com", "hunter22");
+});
+
+test("signUp creates the account in Firebase Auth and passes on its result", () => {
+  getAuth.mockReturnValue("auth");
+  const result = Promise.resolve("credential");
+  createUserWithEmailAndPassword.mockReturnValue(result);
+
+  expect(signUp("new@example.com", "secret1")).toBe(result);
+  expect(createUserWithEmailAndPassword).toHaveBeenCalledWith("auth", "new@example.com", "secret1");
+  expect(signInWithEmailAndPassword).not.toHaveBeenCalled();
 });
