@@ -17,10 +17,10 @@ Keeper is a Google Keep–style note-taking web app built with React, Redux Tool
 
 | Area | Tools |
 | --- | --- |
-| UI | React 18, bootstrapped with Create React App (`react-scripts` 5) |
+| UI | React 19, bootstrapped with Create React App (`react-scripts` 5) |
 | State | Redux Toolkit, React Redux |
-| Routing | React Router 6 |
-| Backend | Firebase 9: Authentication, Cloud Firestore, Analytics |
+| Routing | React Router 7 |
+| Backend | Firebase 13: Authentication, Cloud Firestore, Analytics |
 | Layout and widgets | masonry-layout, react-modal, MUI (loading spinner), Font Awesome icons |
 | Hosting | Firebase Hosting |
 
@@ -28,7 +28,7 @@ Keeper is a Google Keep–style note-taking web app built with React, Redux Tool
 
 ### Prerequisites
 
-- Node.js (a current LTS release; tested with Node 22) and npm
+- Node.js 24.12 or later (the minimum Firebase 13 requires) and npm
 - A [Firebase](https://firebase.google.com/) project (the free Spark plan is enough)
 
 ### 1. Install dependencies
