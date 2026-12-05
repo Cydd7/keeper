@@ -91,7 +91,7 @@ Then open <http://localhost:3000>. The sign-in form is prefilled with the live d
 | --- | --- |
 | `npm start` | Runs the development server at <http://localhost:3000> with hot reloading |
 | `npm run build` | Builds an optimised production bundle into `build/` |
-| `npm test` | Runs Jest in watch mode (there are no tests yet) |
+| `npm test` | Runs the Jest tests in watch mode; `CI=true npm test` runs them once |
 
 ## Deployment
 
