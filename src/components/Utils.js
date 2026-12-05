@@ -56,75 +56,53 @@ export const authenticateUser = (e, task, emailRef, passwordRef) => {
   }
 };
 
-// TODO: Fetch user id as soon as login and send it to store for broadcasting to whole app.
-export async function handleSubmit(uid, n, l, sn, sl) {
-  var payload = n;
-  payload = { ...payload, createdTimestamp: Timestamp.now().seconds };
+const notesPath = (uid) => `users/${uid}/notes`;
 
-  const q = collection(db, `users/${uid}/notes`);
-  (async (q) => {
-    const ss = await addDoc(q, payload);
-    console.log("Note added: ", ss.id);
-  })(q).catch((error) => {
-    const errorCode = error.code;
-    const errorMessage = error.message;
-    alert(errorCode + errorMessage);
-  });
-
-  sl([...l, payload]);
-  sn({ title: "", content: "" });
-}
-
-export async function handleDelete(uid, id, sl, l) {
-  const docref = doc(db, `users/${uid}/notes`, id);
-  await deleteDoc(docref);
-
-  sl((prevItems) => {
-    return prevItems.filter((n) => {
-      return n.id !== id;
-    });
-  });
-}
-
-export function handleEditSubmit(uid, id, sl, l, editNote, setEditNote) {
-  // var a = editNote;
-  const payload = { ...editNote, createdTimestamp: Timestamp.now().seconds };
-  const docref = doc(db, `users/${uid}/notes`, id);
-
-  console.log("docref: ", docref);
-
-  (async () => {
-    const ss = await setDoc(docref, payload);
-    // console.log("Note updated: ", ss.id);
-  })().catch((error) => {
-    const errorCode = error.code;
-    const errorMessage = error.message;
-    alert(errorCode + errorMessage);
-  });
-
-  setEditNote("");
-}
-
-export const settingNotesList = (user, setList, setNotesList) => {
-  const q = query(
-    collection(db, `users/${user.uid}/notes`),
+// Listens to the user's notes, newest first. Returns the function that stops listening.
+export function subscribeToNotes(uid, onNotes, onError) {
+  const notesQuery = query(
+    collection(db, notesPath(uid)),
     orderBy("createdTimestamp", "desc")
   );
-  onSnapshot(q, (snapshot) => {
-    setList(
-      snapshot.docs.map((doc) => ({
-        ...doc.data(),
-        id: doc.id,
-      }))
-    );
-    return setNotesList(
-      snapshot.docs.map((doc) => ({
-        ...doc.data(),
-        id: doc.id,
-      }))
-    );
+  return onSnapshot(
+    notesQuery,
+    (snapshot) =>
+      onNotes(snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }))),
+    onError
+  );
+}
+
+// The write functions below return Firestore's promise so callers can report failures.
+// The listener above already shows local writes, so none of them update React state.
+export function addNote(uid, { title, content }) {
+  return addDoc(collection(db, notesPath(uid)), {
+    title,
+    content,
+    createdTimestamp: Timestamp.now().seconds,
   });
-};
+}
+
+// Saving an edit gives the note a new timestamp, which moves it to the top.
+export function updateNote(uid, id, { title, content }) {
+  return setDoc(doc(db, notesPath(uid), id), {
+    title,
+    content,
+    createdTimestamp: Timestamp.now().seconds,
+  });
+}
+
+export function deleteNote(uid, id) {
+  return deleteDoc(doc(db, notesPath(uid), id));
+}
+
+// Writes a deleted note back under its old id and timestamp, so it returns to its old place.
+export function restoreNote(uid, { id, title, content, createdTimestamp }) {
+  return setDoc(doc(db, notesPath(uid), id), {
+    title,
+    content,
+    createdTimestamp,
+  });
+}
 
 export const mySvgIcons = (icon) => {
   switch (icon) {

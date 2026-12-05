@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import "./CreateArea.css";
-import { handleSubmit } from "../components/Utils";
+import { addNote } from "../components/Utils";
 
 function CreateArea({
   createNote,
@@ -39,7 +39,6 @@ function CreateArea({
       if (editNote.title === "" && editNote.content === "") {
         titleRef.current.innerHTML = "";
         contentRef.current.innerHTML = "";
-        console.log("Empty");
       }
     } else if (createNote.title === "" && createNote.content === "") {
       titleRef.current.innerHTML = "";
@@ -99,13 +98,10 @@ function CreateArea({
           if (editing) {
             closeModal();
           } else {
-            handleSubmit(
-              user.uid,
-              createNote,
-              notesList,
-              setCreateNote,
-              setNotesList
+            addNote(user.uid, createNote).catch((error) =>
+              alert(error.message)
             );
+            setCreateNote({ title: "", content: "" });
           }
         }}
         type="button"

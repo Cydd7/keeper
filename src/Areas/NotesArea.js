@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import "./NotesArea.css";
 import Note from "../components/Note";
-import { handleDelete, handleEditSubmit } from "../components/Utils";
+import { deleteNote, updateNote } from "../components/Utils";
 import CreateArea from "./CreateArea";
 import Modal from "react-modal";
 import { initMasonry, selectMasonry } from "../features/masonrySlice";
@@ -55,14 +55,10 @@ function NotesArea({
       return createNote.id === Modal.noteData;
     });
     if (editNote.title !== k[0].title || editNote.content !== k[0].content) {
-      handleEditSubmit(
-        user.uid,
-        Modal.noteData,
-        setNotesList,
-        notesList,
-        editNote,
-        setEditNote
+      updateNote(user.uid, Modal.noteData, editNote).catch((error) =>
+        alert(error.message)
       );
+      setEditNote({ title: "", content: "" });
     }
     setIsOpen(false);
     const time = new Date().getTime();
@@ -170,15 +166,15 @@ function NotesArea({
                 openModal(createNote.id);
               }}
               onDeleting={() =>
-                handleDelete(user.uid, createNote.id, setNotesList, notesList)
+                deleteNote(user.uid, createNote.id).catch((error) =>
+                  alert(error.message)
+                )
               }
               open={() => {
                 openModal(createNote.id);
                 const a = notesList.filter((x) => {
                   return x.id === createNote.id;
                 });
-                console.log("t: ", a[0].title);
-                console.log("c: ", a[0].content);
                 setEditNote({ title: a[0].title, content: a[0].content });
               }}
             />

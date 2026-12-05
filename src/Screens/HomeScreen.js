@@ -7,7 +7,7 @@ import CreateArea from "../Areas/CreateArea";
 import NotesArea from "../Areas/NotesArea";
 import { selectUser } from "../features/userSlice";
 import "./HomeScreen.css";
-import { settingNotesList } from "../components/Utils";
+import { subscribeToNotes } from "../components/Utils";
 var Masonry = require("masonry-layout");
 
 function HomeScreen() {
@@ -19,11 +19,19 @@ function HomeScreen() {
   const user = useSelector(selectUser);
   const [msnry, setMsnry] = useState(null);
 
-  console.log("NotesList: ", notesList);
+  const uid = user.uid;
 
+  // Listen to this user's notes while the screen is open, and stop when it closes.
   useEffect(() => {
-    settingNotesList(user, setList, setNotesList);
-  }, [user]);
+    return subscribeToNotes(
+      uid,
+      (notes) => {
+        setList(notes);
+        setNotesList(notes);
+      },
+      (error) => console.error("Couldn't load notes:", error)
+    );
+  }, [uid]);
 
   useEffect(() => {
     // When notes are loaded initiate masonry
