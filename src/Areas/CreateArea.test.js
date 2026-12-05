@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import CreateArea from "./CreateArea";
 import { addNote } from "../components/Utils";
 
@@ -8,12 +8,18 @@ beforeEach(() => {
   addNote.mockResolvedValue(undefined);
 });
 
+function renderCreateArea() {
+  const notify = jest.fn();
+  render(<CreateArea uid="u1" notify={notify} />);
+  return { notify };
+}
+
 function type(label, value) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
 test("the Add button stays disabled until something is typed", () => {
-  render(<CreateArea uid="u1" />);
+  renderCreateArea();
   const add = screen.getByRole("button", { name: "Add" });
   expect(add.disabled).toBe(true);
 
@@ -25,7 +31,7 @@ test("the Add button stays disabled until something is typed", () => {
 });
 
 test("a title on its own is enough to add a note", () => {
-  render(<CreateArea uid="u1" />);
+  renderCreateArea();
 
   type("Title", "Call the bank");
 
@@ -33,7 +39,7 @@ test("a title on its own is enough to add a note", () => {
 });
 
 test("adding a note saves it and clears the form", () => {
-  render(<CreateArea uid="u1" />);
+  renderCreateArea();
   type("Title", "Shop");
   type("Note", "Milk");
 
@@ -42,4 +48,16 @@ test("adding a note saves it and clears the form", () => {
   expect(addNote).toHaveBeenCalledWith("u1", { title: "Shop", content: "Milk" });
   expect(screen.getByLabelText("Title").value).toBe("");
   expect(screen.getByLabelText("Note").value).toBe("");
+});
+
+test("a failed save is reported in a toast", async () => {
+  addNote.mockRejectedValue(new Error("offline"));
+  const { notify } = renderCreateArea();
+  type("Note", "Milk");
+
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+
+  await waitFor(() =>
+    expect(notify).toHaveBeenCalledWith({ message: "Couldn't save your note. Check your connection and try again." })
+  );
 });

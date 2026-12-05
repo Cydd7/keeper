@@ -1,0 +1,63 @@
+/* Bottom left, above the page and the edit dialog. */
+.Toast-region {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 1100;
+}
+
+.Toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 288px;
+  max-width: 560px;
+  min-height: 48px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 4px;
+  background-color: #e8eaed;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  font-size: 2rem;
+}
+
+/* evening.css colours every element, so each part sets its own colour. */
+.Toast-message {
+  flex: 1;
+  color: #202124;
+}
+
+/* #7a4f00 is 5.9:1 against the toast, and 5.3:1 against the hover tint. */
+.Toast-action {
+  flex: none;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #7a4f00;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.Toast-action:hover {
+  background-color: rgba(122, 79, 0, 0.08);
+}
+
+.Toast-action:focus-visible {
+  outline: 2px solid #7a4f00;
+  outline-offset: 2px;
+}
+
+@media only screen and (max-width: 600px) {
+  .Toast-region {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+  }
+
+  .Toast {
+    min-width: 0;
+    max-width: none;
+  }
+}

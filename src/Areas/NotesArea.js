@@ -4,7 +4,7 @@ import Modal from "react-modal";
 import "./NotesArea.css";
 import Note from "../components/Note";
 import NoteForm from "../components/NoteForm";
-import { deleteNote, updateNote } from "../components/Utils";
+import { deleteNote, restoreNote, updateNote } from "../components/Utils";
 
 // masonry-layout positions the cards. One instance lives as long as the grid
 // and re-lays it out whenever the notes change.
@@ -16,7 +16,7 @@ const GRID_OPTIONS = {
   transitionDuration: 0,
 };
 
-function NotesArea({ uid, notes }) {
+function NotesArea({ uid, notes, notify }) {
   // The note open in the edit dialog, with its edited title and body.
   const [editing, setEditing] = useState(null);
   const [visible, setVisible] = useState(false);
@@ -45,12 +45,34 @@ function NotesArea({ uid, notes }) {
     setEditing({ note, title: note.title ?? "", content: note.content ?? "" });
   }
 
-  // Closing the dialog, by any route, saves what changed.
+  // Deletes straight away, and offers Undo in the toast.
+  function removeNote(note, message) {
+    deleteNote(uid, note.id).catch(() =>
+      notify({ message: "Couldn't delete the note. Try again." })
+    );
+    notify({
+      message,
+      actionLabel: "Undo",
+      onAction: () =>
+        restoreNote(uid, note).catch(() =>
+          notify({ message: "Couldn't restore the note." })
+        ),
+    });
+  }
+
+  // Closing the dialog, by any route, saves what changed. A note emptied of
+  // everything is deleted instead, with Undo.
   function closeEditor() {
     const { note, title, content } = editing;
-    if (title !== (note.title ?? "") || content !== (note.content ?? "")) {
-      updateNote(uid, note.id, { title, content }).catch((error) =>
-        alert(error.message)
+    const changed =
+      title !== (note.title ?? "") || content !== (note.content ?? "");
+    if (changed && title.trim() === "" && content.trim() === "") {
+      removeNote(note, "Empty note deleted");
+    } else if (changed) {
+      updateNote(uid, note.id, { title, content }).catch(() =>
+        notify({
+          message: "Couldn't save your note. Check your connection and try again.",
+        })
       );
     }
     setEditing(null);
@@ -90,9 +112,7 @@ function NotesArea({ uid, notes }) {
             title={note.title}
             content={note.content}
             onOpen={() => openEditor(note)}
-            onDelete={() =>
-              deleteNote(uid, note.id).catch((error) => alert(error.message))
-            }
+            onDelete={() => removeNote(note, "Note deleted")}
           />
         ))}
       </div>

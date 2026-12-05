@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import Masonry from "masonry-layout";
 import Modal from "react-modal";
 import NotesArea from "./NotesArea";
-import { deleteNote, updateNote } from "../components/Utils";
+import { deleteNote, restoreNote, updateNote } from "../components/Utils";
 
 jest.mock("masonry-layout", () => jest.fn());
 jest.mock("../components/Utils", () => ({
@@ -24,13 +24,15 @@ beforeEach(() => {
   Masonry.mockImplementation(() => grid);
   updateNote.mockResolvedValue();
   deleteNote.mockResolvedValue();
+  restoreNote.mockResolvedValue();
 });
 
 function renderNotes(notes) {
-  const props = { uid: "u1", notify: jest.fn() };
+  const notify = jest.fn();
+  const props = { uid: "u1", notify };
   const utils = render(<NotesArea {...props} notes={notes} />);
   const rerenderWith = (next) => utils.rerender(<NotesArea {...props} notes={next} />);
-  return { ...utils, rerenderWith };
+  return { ...utils, rerenderWith, notify };
 }
 
 const card = (name) => screen.getByRole("button", { name }).closest(".Note");
@@ -71,14 +73,14 @@ test("a card stays with its note when the notes reorder", () => {
 
 // In a browser, clicking a card also focuses it; fireEvent.click doesn't.
 function openGroceries() {
-  renderNotes([groceries, bank]);
+  const { notify } = renderNotes([groceries, bank]);
   const groceriesCard = screen.getByRole("button", { name: /Groceries/ });
   groceriesCard.focus();
   fireEvent.click(groceriesCard);
   const dialog = screen.getByRole("dialog", { name: "Edit note" });
   const field = (name) => within(dialog).getByRole("textbox", { name });
   const close = () => fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
-  return { groceriesCard, dialog, field, close };
+  return { groceriesCard, dialog, field, close, notify };
 }
 
 test("clicking a note opens it in the Edit note dialog", () => {
@@ -125,4 +127,74 @@ test("focus returns to the note after closing", () => {
   close();
 
   expect(document.activeElement).toBe(groceriesCard);
+});
+
+const deleteButton = (name) =>
+  within(card(name)).getByRole("button", { name: "Delete note" });
+
+test("deleting a note offers Undo, which restores it", () => {
+  const { notify } = renderNotes([groceries, bank]);
+
+  fireEvent.click(deleteButton(/Groceries/));
+
+  expect(deleteNote).toHaveBeenCalledWith("u1", "a");
+  expect(notify).toHaveBeenCalledTimes(1);
+  const toast = notify.mock.calls[0][0];
+  expect(toast).toMatchObject({ message: "Note deleted", actionLabel: "Undo" });
+
+  toast.onAction();
+
+  expect(restoreNote).toHaveBeenCalledWith("u1", groceries);
+});
+
+test("emptying a note and closing the dialog deletes it with Undo", () => {
+  const { field, close, notify } = openGroceries();
+
+  fireEvent.change(field("Title"), { target: { value: "" } });
+  fireEvent.change(field("Note"), { target: { value: "  \n" } });
+  close();
+
+  expect(updateNote).not.toHaveBeenCalled();
+  expect(deleteNote).toHaveBeenCalledWith("u1", "a");
+  const toast = notify.mock.calls[0][0];
+  expect(toast).toMatchObject({ message: "Empty note deleted", actionLabel: "Undo" });
+
+  toast.onAction();
+
+  expect(restoreNote).toHaveBeenCalledWith("u1", groceries);
+});
+
+test("a failed save is reported in a toast", async () => {
+  updateNote.mockRejectedValue(new Error("offline"));
+  const { field, close, notify } = openGroceries();
+
+  fireEvent.change(field("Note"), { target: { value: "Milk\nTea" } });
+  close();
+
+  await waitFor(() =>
+    expect(notify).toHaveBeenCalledWith({ message: "Couldn't save your note. Check your connection and try again." })
+  );
+});
+
+test("a failed delete is reported in a toast", async () => {
+  deleteNote.mockRejectedValue(new Error("offline"));
+  const { notify } = renderNotes([groceries, bank]);
+
+  fireEvent.click(deleteButton(/Groceries/));
+
+  await waitFor(() =>
+    expect(notify).toHaveBeenLastCalledWith({ message: "Couldn't delete the note. Try again." })
+  );
+});
+
+test("a failed undo is reported in a toast", async () => {
+  restoreNote.mockRejectedValue(new Error("offline"));
+  const { notify } = renderNotes([groceries, bank]);
+  fireEvent.click(deleteButton(/Groceries/));
+
+  notify.mock.calls[0][0].onAction();
+
+  await waitFor(() =>
+    expect(notify).toHaveBeenLastCalledWith({ message: "Couldn't restore the note." })
+  );
 });

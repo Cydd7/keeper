@@ -7,7 +7,7 @@ Keeper is a Google Keep–style note-taking web app built with React, Redux Tool
 ## Features
 
 - **Accounts:** sign up and sign in with email and password (Firebase Authentication). Sessions persist across reloads.
-- **Notes:** add notes with a title and a body, click a note to edit it in a pop-up (changes are saved when you close it), and delete it with the bin icon.
+- **Notes:** add notes with a title and a body, click a note to edit it in a pop-up (changes are saved when you close it), and delete it with the bin icon. **Undo** in the message that appears brings a deleted note back for six seconds, and a note you empty completely is deleted the same way.
 - **Real-time sync:** notes are streamed from Firestore with a live listener, newest first. Editing a note moves it to the top.
 - **Search:** the search bar filters notes by title and content as you type.
 - **Masonry grid:** notes are laid out as cards in a staggered grid that re-flows by itself as notes change and the window resizes.

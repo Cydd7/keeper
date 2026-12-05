@@ -6,13 +6,17 @@ import { addNote } from "../components/Utils";
 const EMPTY_NOTE = { title: "", content: "" };
 
 // The "Take a note..." form at the top of the notes screen.
-function CreateArea({ uid }) {
+function CreateArea({ uid, notify }) {
   const [draft, setDraft] = useState(EMPTY_NOTE);
   const isBlank = draft.title.trim() === "" && draft.content.trim() === "";
 
   function handleAdd() {
     if (isBlank) return;
-    addNote(uid, draft).catch((error) => alert(error.message));
+    addNote(uid, draft).catch(() =>
+      notify({
+        message: "Couldn't save your note. Check your connection and try again.",
+      })
+    );
     setDraft(EMPTY_NOTE);
   }
 
