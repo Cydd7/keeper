@@ -11,8 +11,6 @@ import { subscribeToNotes } from "../components/Utils";
 var Masonry = require("masonry-layout");
 
 function HomeScreen() {
-  //State of note and list of notes
-  const [createNote, setCreateNote] = useState({ title: "", content: "" });
   const [notesList, setNotesList] = useState([]);
   const [list, setList] = useState([]);
   const [editNote, setEditNote] = useState({ title: "", content: "" });
@@ -51,19 +49,9 @@ function HomeScreen() {
   return (
     <div className="HomeScreen">
       <Header msnry={msnry} setNotesList={setNotesList} list={list} />
-      <CreateArea
-        createNote={createNote}
-        setCreateNote={setCreateNote}
-        notesList={notesList}
-        setNotesList={setNotesList}
-        editNote={editNote}
-        setEditNote={setEditNote}
-        user={user}
-      />
+      <CreateArea uid={uid} />
       <NotesArea
         msnry={msnry}
-        createNote={createNote}
-        setCreateNote={setCreateNote}
         notesList={notesList}
         setNotesList={setNotesList}
         editNote={editNote}

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import "./NotesArea.css";
 import Note from "../components/Note";
 import { deleteNote, updateNote } from "../components/Utils";
-import CreateArea from "./CreateArea";
+import NoteForm from "../components/NoteForm";
 import Modal from "react-modal";
 import { initMasonry, selectMasonry } from "../features/masonrySlice";
 import { useDispatch, useSelector } from "react-redux";
@@ -10,8 +10,6 @@ import { useDispatch, useSelector } from "react-redux";
 
 function NotesArea({
   msnry,
-  createNote,
-  setCreateNote,
   notesList,
   setNotesList,
   editNote,
@@ -134,16 +132,13 @@ function NotesArea({
           style={customModalStyles}
           contentLabel="Example Modal"
         >
-          <CreateArea
-            createNote={createNote}
-            setCreateNote={setCreateNote}
-            notesList={notesList}
-            setNotesList={setNotesList}
-            editNote={editNote}
-            setEditNote={setEditNote}
-            user={user}
-            editing
-            closeModal={closeModal}
+          <NoteForm
+            title={editNote.title}
+            content={editNote.content}
+            onChange={setEditNote}
+            onSubmit={closeModal}
+            submitLabel="Close"
+            className="Note-form-editing"
           />
         </Modal>
       </div>
@@ -175,7 +170,10 @@ function NotesArea({
                 const a = notesList.filter((x) => {
                   return x.id === createNote.id;
                 });
-                setEditNote({ title: a[0].title, content: a[0].content });
+                setEditNote({
+                  title: a[0].title ?? "",
+                  content: a[0].content ?? "",
+                });
               }}
             />
           );

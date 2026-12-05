@@ -1,0 +1,70 @@
+.Note-form {
+  position: relative;
+  border-radius: 7px;
+  box-shadow: 0 5px 5px #0a0a0a;
+  padding: 0 0 52px 0;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  font-size: 16px;
+}
+
+.Note-form textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 12px 16px 4px;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: #ddd;
+  font: inherit;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.Note-form textarea::placeholder {
+  color: #9aa0a6;
+  opacity: 1;
+}
+
+.Note-form .Note-form-title {
+  font-size: 1.1em;
+  font-weight: 600;
+}
+
+.Note-form-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  min-width: 64px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 16px;
+  color: #ddd;
+  cursor: pointer;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  transition: background-color 0.4s;
+}
+
+.Note-form-btn:hover:not(:disabled) {
+  background-color: rgba(128, 128, 128, 0.3);
+}
+
+.Note-form-btn:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* The edit dialog draws its own frame around the form. */
+.Note-form-editing {
+  box-shadow: none;
+  border: none;
+}
+
+.Note-form-editing .Note-form-content {
+  min-height: 120px;
+}
