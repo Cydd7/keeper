@@ -2,7 +2,10 @@ import React from "react";
 import "./Note.css";
 import deleteIcon from "../assets/images/del_white.png";
 
+// The old editor could leave line breaks around a note's text, or save a
+// title that is only a line break; cards show neither.
 function Note({ title, content, onOpen, onDelete }) {
+  const heading = (title ?? "").trim();
   const text = (content ?? "").trimEnd();
 
   function handleKeyDown(event) {
@@ -18,11 +21,11 @@ function Note({ title, content, onOpen, onDelete }) {
         className="Note-main"
         role="button"
         tabIndex={0}
-        aria-label={!title && !text ? "Empty note" : undefined}
+        aria-label={!heading && !text ? "Empty note" : undefined}
         onClick={onOpen}
         onKeyDown={handleKeyDown}
       >
-        {title && <h2>{title}</h2>}
+        {heading && <h2>{heading}</h2>}
         {text && <p>{text}</p>}
       </div>
 

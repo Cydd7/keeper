@@ -54,3 +54,17 @@ test("trailing blank lines are not shown", () => {
 
   expect(screen.getByText(/Milk/).textContent).toBe("Milk\nEggs");
 });
+
+// The old editor could save a title as a bare line break.
+test("a title that is only a line break shows no heading", () => {
+  renderNote({ title: "\n" });
+
+  expect(screen.queryByRole("heading")).toBeNull();
+  expect(screen.getByRole("button", { name: /Milk/ })).toBeTruthy();
+});
+
+test("a blank note from the old editor is still named Empty note", () => {
+  renderNote({ title: "\n", content: "\n" });
+
+  expect(screen.getByRole("button", { name: "Empty note" }).tabIndex).toBe(0);
+});

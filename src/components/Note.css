@@ -11,6 +11,10 @@
   cursor: pointer;
   /* font-size: 12px; */
 }
+/* A note with nothing to show still needs somewhere to click: one title line. */
+.Note-main {
+  min-height: 2.4rem;
+}
 .Note-main > h2 {
   font-size: 2.2rem;
   line-height: 2.4rem;
