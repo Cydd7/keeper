@@ -132,6 +132,22 @@ test("restoreNote puts a deleted note back under its id with its original timest
   );
 });
 
+// Old versions of the app could save a note without a title or body field.
+// Firestore refuses undefined, and throws before it returns a promise.
+test("restoreNote writes a missing title or body back as empty text", async () => {
+  await restoreNote("u1", { id: "a", content: "C", createdTimestamp: 5 });
+  await restoreNote("u1", { id: "b", title: "T", createdTimestamp: 6 });
+
+  expect(setDoc).toHaveBeenCalledWith(
+    { path: "users/u1/notes/a" },
+    { title: "", content: "C", createdTimestamp: 5 }
+  );
+  expect(setDoc).toHaveBeenCalledWith(
+    { path: "users/u1/notes/b" },
+    { title: "T", content: "", createdTimestamp: 6 }
+  );
+});
+
 test("signIn signs in to Firebase Auth and passes on its result", () => {
   getAuth.mockReturnValue("auth");
   const result = Promise.resolve("credential");

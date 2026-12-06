@@ -66,10 +66,11 @@ export function deleteNote(uid, id) {
 }
 
 // Writes a deleted note back under its old id and timestamp, so it returns to its old place.
+// Old versions of the app could leave out the title or the body, and Firestore refuses undefined.
 export function restoreNote(uid, { id, title, content, createdTimestamp }) {
   return setDoc(doc(db, notesPath(uid), id), {
-    title,
-    content,
+    title: title ?? "",
+    content: content ?? "",
     createdTimestamp,
   });
 }
