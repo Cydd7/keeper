@@ -296,6 +296,144 @@ test("opening and closing an old blank note neither saves nor deletes it", () =>
   expect(notify).not.toHaveBeenCalled();
 });
 
+describe("when the page goes away with the dialog open", () => {
+  // Switching to another tab or app, or locking the phone, hides the page. A
+  // phone may then discard the page without firing anything else.
+  function setVisibility(state) {
+    Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }
+
+  // True when closing, reloading or leaving the page would ask first.
+  function leavingAsks() {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  afterEach(() => {
+    delete document.visibilityState;
+  });
+
+  test("hiding the page saves the open note's changes and keeps the dialog open", () => {
+    const { field } = openGroceries();
+    fireEvent.change(field("Note"), { target: { value: "Milk\nTea" } });
+
+    act(() => setVisibility("hidden"));
+
+    expect(updateNote).toHaveBeenCalledTimes(1);
+    expect(updateNote).toHaveBeenCalledWith("u1", "a", { title: "Groceries", content: "Milk\nTea" });
+    expect(screen.getByRole("dialog", { name: "Edit note" })).toBeTruthy();
+    expect(field("Note").value).toBe("Milk\nTea");
+  });
+
+  test("closing after the page was hidden saves what changed since", () => {
+    const { field, close } = openGroceries();
+    fireEvent.change(field("Note"), { target: { value: "Milk\nTea" } });
+    act(() => setVisibility("hidden"));
+    act(() => setVisibility("visible"));
+
+    fireEvent.change(field("Note"), { target: { value: "Milk\nTea\nJam" } });
+    close();
+
+    expect(updateNote).toHaveBeenCalledTimes(2);
+    expect(updateNote).toHaveBeenLastCalledWith("u1", "a", {
+      title: "Groceries",
+      content: "Milk\nTea\nJam",
+    });
+  });
+
+  test("closing untouched after the page was hidden doesn't save again", () => {
+    const { field, close } = openGroceries();
+    fireEvent.change(field("Note"), { target: { value: "Milk\nTea" } });
+    act(() => setVisibility("hidden"));
+    act(() => setVisibility("visible"));
+
+    close();
+
+    expect(updateNote).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("hiding the page leaves a note emptied in the dialog alone", () => {
+    const { field, notify } = openGroceries();
+    fireEvent.change(field("Title"), { target: { value: "" } });
+    fireEvent.change(field("Note"), { target: { value: "" } });
+
+    act(() => setVisibility("hidden"));
+
+    expect(updateNote).not.toHaveBeenCalled();
+    expect(deleteNote).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Edit note" })).toBeTruthy();
+  });
+
+  test("hiding the page with an old note open and untouched writes nothing", () => {
+    const { field } = openNote({ ...groceries, title: "Groceries\n\n" }, /Groceries/);
+    expect(field("Title").value).toBe("Groceries");
+
+    act(() => setVisibility("hidden"));
+
+    expect(updateNote).not.toHaveBeenCalled();
+    expect(leavingAsks()).toBe(false);
+  });
+
+  test("leaving the page asks first only while the dialog has unsaved changes", () => {
+    const { field, close } = openGroceries();
+    expect(leavingAsks()).toBe(false);
+
+    fireEvent.change(field("Note"), { target: { value: "Milk\nTea" } });
+    expect(leavingAsks()).toBe(true);
+
+    act(() => setVisibility("hidden"));
+    act(() => setVisibility("visible"));
+    expect(leavingAsks()).toBe(false);
+
+    fireEvent.change(field("Note"), { target: { value: "Milk\nTea\nJam" } });
+    expect(leavingAsks()).toBe(true);
+
+    close();
+    expect(leavingAsks()).toBe(false);
+  });
+
+  test("a save refused while the page was hidden is reported, and Close tries again", async () => {
+    updateNote.mockRejectedValueOnce(new Error("permission-denied"));
+    const { field, close, notify } = openGroceries();
+    fireEvent.change(field("Note"), { target: { value: "Milk\nTea" } });
+
+    await act(async () => setVisibility("hidden"));
+
+    expect(notify).toHaveBeenCalledWith({
+      message: "Couldn't save your note. Check your connection and try again.",
+    });
+    expect(leavingAsks()).toBe(true);
+    close();
+    expect(updateNote).toHaveBeenCalledTimes(2);
+    expect(updateNote).toHaveBeenLastCalledWith("u1", "a", {
+      title: "Groceries",
+      content: "Milk\nTea",
+    });
+  });
+
+  test("Undo after emptying a note brings back the text saved when the page was hidden", async () => {
+    const { field, close, notify } = openGroceries();
+    fireEvent.change(field("Note"), { target: { value: "Milk\nTea" } });
+    act(() => setVisibility("hidden"));
+    act(() => setVisibility("visible"));
+
+    fireEvent.change(field("Title"), { target: { value: "" } });
+    fireEvent.change(field("Note"), { target: { value: "" } });
+    close();
+    const toast = notify.mock.calls.find(([shown]) => shown.actionLabel === "Undo")[0];
+    await act(async () => toast.onAction());
+
+    expect(restoreNote).toHaveBeenCalledWith(
+      "u1",
+      expect.objectContaining({ id: "a", title: "Groceries", content: "Milk\nTea" })
+    );
+  });
+});
+
 test("a failed delete is reported in a toast", async () => {
   deleteNote.mockRejectedValue(new Error("offline"));
   const { notify } = renderNotes([groceries, bank]);

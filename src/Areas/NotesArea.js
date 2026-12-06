@@ -22,6 +22,12 @@ const GRID_OPTIONS = {
 // its card shows it, and that is what closing it compares against.
 const oneLine = (title) => (title ?? "").replace(/\s*\n\s*/g, " ").trim();
 
+// The dialog's fields differ from the text as it was opened or last saved.
+const hasUnsavedChanges = ({ title, content, saved }) =>
+  title !== saved.title || content !== saved.content;
+
+const SAVE_FAILED = "Couldn't save your note. Check your connection and try again.";
+
 // Enter or Space on a button clicks it with detail 0; a mouse click or a tap
 // has detail 1.
 const fromKeyboard = (event) => event?.type === "keydown" || event?.detail === 0;
@@ -47,7 +53,8 @@ function NotesArea({
   loadFailed,
   notify,
 }) {
-  // The note open in the edit dialog, with its edited title and body.
+  // The note open in the edit dialog, with its edited title and body, and the
+  // title and body as they were opened or last saved.
   const [editing, setEditing] = useState(null);
   const [visible, setVisible] = useState(false);
   const gridRef = useRef(null);
@@ -83,8 +90,52 @@ function NotesArea({
   }, [notes]);
 
   function openEditor(note) {
-    setEditing({ note, title: oneLine(note.title), content: note.content ?? "" });
+    const fields = { title: oneLine(note.title), content: note.content ?? "" };
+    setEditing({ note, ...fields, saved: fields });
   }
+
+  // Leaving the page is one more way out of the dialog. While the dialog has
+  // unsaved changes, closing or reloading the page asks first. When the page
+  // is hidden (another tab or app, or a locked phone, which may then discard
+  // it), the changes are saved as Close saves them, and the dialog stays open.
+  // A note emptied of everything waits for Close and its Undo.
+  useEffect(() => {
+    if (editing === null || !hasUnsavedChanges(editing)) return undefined;
+    const { note, title, content, saved } = editing;
+
+    function askBeforeLeaving(event) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+
+    function saveWhenHidden() {
+      if (document.visibilityState !== "hidden") return;
+      if (title.trim() === "" && content.trim() === "") return;
+      const savedNote = { ...note, title, content };
+      setEditing((current) =>
+        current?.note === note
+          ? { ...current, note: savedNote, saved: { title, content } }
+          : current
+      );
+      // A refused save leaves the changes unsaved again, so leaving asks and
+      // Close tries again. A dialog closed by then comes back with them.
+      updateNote(uid, note.id, { title, content }).catch(() => {
+        notify({ message: SAVE_FAILED });
+        setEditing((current) =>
+          current?.note === savedNote
+            ? { ...current, note, saved }
+            : current ?? { note, title, content, saved }
+        );
+      });
+    }
+
+    window.addEventListener("beforeunload", askBeforeLeaving);
+    document.addEventListener("visibilitychange", saveWhenHidden);
+    return () => {
+      window.removeEventListener("beforeunload", askBeforeLeaving);
+      document.removeEventListener("visibilitychange", saveWhenHidden);
+    };
+  }, [editing, uid, notify]);
 
   // Deletes straight away, and offers Undo in the toast. A delete made from the
   // keyboard puts focus on Undo; if focus is still there when the toast goes,
@@ -112,21 +163,19 @@ function NotesArea({
     });
   }
 
-  // Closing the dialog, by any route, saves what changed. A note emptied of
-  // everything is deleted instead, with Undo. If the save is refused, the
-  // dialog comes back with the changes, unless another note is open by then.
+  // Closing the dialog, by any route, saves what changed since it was opened
+  // or last saved. A note emptied of everything is deleted instead, with Undo.
+  // If the save is refused, the dialog comes back with the changes, unless
+  // another note is open by then.
   function closeEditor(event) {
-    const { note, title, content } = editing;
-    const changed =
-      title !== oneLine(note.title) || content !== (note.content ?? "");
+    const { note, title, content, saved } = editing;
+    const changed = hasUnsavedChanges(editing);
     if (changed && title.trim() === "" && content.trim() === "") {
       emptiedRef.current = { note, byKeyboard: fromKeyboard(event) };
     } else if (changed) {
       updateNote(uid, note.id, { title, content }).catch(() => {
-        notify({
-          message: "Couldn't save your note. Check your connection and try again.",
-        });
-        setEditing((current) => current ?? { note, title, content });
+        notify({ message: SAVE_FAILED });
+        setEditing((current) => current ?? { note, title, content, saved });
       });
     }
     setEditing(null);
