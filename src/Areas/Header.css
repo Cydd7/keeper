@@ -49,6 +49,26 @@
   width: 25vw;
 }
 
+/* Chrome and Safari draw a blue clear button; this grey one suits the dark box. */
+.Header-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-left: 8px;
+  background-color: #9aa0a6;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='black' stroke-width='2.5' stroke-linecap='round'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='black' stroke-width='2.5' stroke-linecap='round'/></svg>") center / contain no-repeat;
+  cursor: pointer;
+}
+.Header-search-input::-webkit-search-cancel-button:hover {
+  background-color: #ddd;
+}
+/* With nothing to clear it takes no room, so phones show the whole placeholder. */
+.Header-search-input:placeholder-shown::-webkit-search-cancel-button {
+  display: none;
+}
+
 .Header-logout {
   margin: 0 0 0 60px;
   width: 120px;
@@ -71,10 +91,10 @@
   width: 100%;
   height: 100%;
   font-size: 16px;
-  color: #333;
-  letter-spacing: 2px;
+  /* Dark text, 4.6:1 against the button's yellow. */
+  color: #1f2023;
+  letter-spacing: 1px;
   cursor: pointer;
-  text-transform: uppercase;
   border: none;
   border-radius: 4px;
 
@@ -82,10 +102,14 @@
   box-shadow: 0 0 0.3em 0.2em #0003 inset;
   transition: box-shadow 0.7s ease, background-color 0.7s ease;
 }
+/* evening.css colours every element, so the words and the icon take the button's dark colour. */
+.Header-logout-text,
+.Header-logout-icon {
+  color: inherit;
+}
 /* Phones get the power icon instead of the words (see the 450px rule below). */
 .Header-logout-btn .Header-logout-icon {
   display: none;
-  color: #333;
 }
 
 .Header-logout-btn:hover {

@@ -41,13 +41,13 @@ function Header({ onSearch, simple }) {
             <button
               type="button"
               className="Header-logout-btn"
-              aria-label="Sign out"
+              aria-label="Sign Out"
               onClick={() => {
                 dispatch(logout());
                 signOut(getAuth());
               }}
             >
-              <span className="Header-logout-text">Sign out</span>
+              <span className="Header-logout-text">Sign Out</span>
               <i
                 className="fa fa-power-off Header-logout-icon"
                 aria-hidden="true"

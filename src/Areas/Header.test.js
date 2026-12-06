@@ -90,7 +90,13 @@ test("the sign-out button is labelled for screen readers", () => {
     window.innerWidth = width;
   }
 
-  const signOut = screen.getByRole("button", { name: "Sign out" });
+  const signOut = screen.getByRole("button", { name: "Sign Out" });
   expect(signOut.querySelector(".Header-logout-icon").getAttribute("aria-hidden")).toBe("true");
   expect(consoleError).not.toHaveBeenCalled();
+});
+
+test("the sign-out button reads Sign Out", () => {
+  render(<NotesWithSearch />);
+
+  expect(screen.getByRole("button", { name: "Sign Out" }).textContent).toBe("Sign Out");
 });

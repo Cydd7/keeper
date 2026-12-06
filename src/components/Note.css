@@ -33,8 +33,11 @@
   /* Keep the line breaks people type. */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  /* Long notes stop after exactly 12 lines, ending in "…". */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 12;
   overflow: hidden;
-  max-height: 30rem;
 }
 
 .Note-options {

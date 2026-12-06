@@ -23,12 +23,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Inside the field, so the ring doesn't cross the card's border. */
-.Note-form textarea:focus-visible {
-  outline-offset: -4px;
-  border-radius: 8px;
-}
-
 .Note-form textarea::placeholder {
   color: #9aa0a6;
   opacity: 1;

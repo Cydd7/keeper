@@ -63,7 +63,7 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
-/* The dialog itself takes focus when it opens; its fields show their own focus. */
+/* The dialog itself takes focus when it opens, which needs no ring. */
 .EditNote:focus {
   outline: none;
 }
