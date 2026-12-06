@@ -1,13 +1,43 @@
-import React, { useLayoutEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import "./NoteForm.css";
+
+// Sizes a textarea to its text and returns the width it was measured at.
+function fitToText(textarea) {
+  textarea.style.height = "auto";
+  const width = textarea.clientWidth;
+  textarea.style.height = `${textarea.scrollHeight}px`;
+  return width;
+}
 
 // Grows a textarea to fit its text, so a note never scrolls inside the form.
 function useAutosize(ref, value) {
+  const fittedWidth = useRef(0);
+
   useLayoutEffect(() => {
-    const textarea = ref.current;
-    textarea.style.height = "auto";
-    textarea.style.height = `${textarea.scrollHeight}px`;
+    fittedWidth.current = fitToText(ref.current);
   }, [ref, value]);
+
+  // A narrower field wraps the same text onto more lines, so the field fits
+  // again whenever its width changes: a turned phone, a resized window, a zoom.
+  // Fitting in the next frame, not in the callback, avoids a resize loop.
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const textarea = ref.current;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (textarea.clientWidth !== fittedWidth.current) {
+          fittedWidth.current = fitToText(textarea);
+        }
+      });
+    });
+    observer.observe(textarea);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [ref]);
 }
 
 // The title and body fields used to add a note and to edit one. Plain textareas

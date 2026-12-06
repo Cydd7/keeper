@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import NoteForm from "./NoteForm";
 
 function renderForm(props) {
@@ -45,4 +45,62 @@ test("line breaks pasted into the title become spaces", () => {
   });
 
   expect(onChange).toHaveBeenCalledWith({ title: "Weekly shop", content: "Milk" });
+});
+
+describe("when a field's width changes", () => {
+  // jsdom has no layout and no ResizeObserver. These stand in for fields whose
+  // text takes 3 lines (70px) at 568px wide and 6 lines (138px) at 311px, as a
+  // long note does when a phone turns upright or a window narrows.
+  let layout;
+
+  beforeEach(() => {
+    layout = { width: 568, observers: [] };
+    jest
+      .spyOn(HTMLTextAreaElement.prototype, "clientWidth", "get")
+      .mockImplementation(() => layout.width);
+    jest
+      .spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get")
+      .mockImplementation(() => (layout.width < 400 ? 138 : 70));
+    jest.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      callback();
+      return 1;
+    });
+    window.ResizeObserver = class {
+      constructor(callback) {
+        layout.observers.push(callback);
+      }
+      observe() {}
+      disconnect() {}
+    };
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    delete window.ResizeObserver;
+  });
+
+  function resizeTo(width) {
+    layout.width = width;
+    act(() => layout.observers.forEach((callback) => callback([])));
+  }
+
+  test("both fields fit their text again, so no lines are hidden", () => {
+    renderForm({ title: "A long title", content: "A long paragraph" });
+    expect(screen.getByLabelText("Note").style.height).toBe("70px");
+
+    resizeTo(311);
+
+    expect(screen.getByLabelText("Title").style.height).toBe("138px");
+    expect(screen.getByLabelText("Note").style.height).toBe("138px");
+  });
+
+  test("a change that keeps the width leaves the height alone", () => {
+    renderForm({ content: "A long paragraph" });
+    const note = screen.getByLabelText("Note");
+    note.style.height = "90px"; // a needless fit would set it back to 70px
+
+    resizeTo(568);
+
+    expect(note.style.height).toBe("90px");
+  });
 });

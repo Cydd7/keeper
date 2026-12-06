@@ -46,6 +46,11 @@
   align-items: flex-start;
   padding: 10vh 16px;
   overflow-y: auto;
+  /* With classic scrollbars, a long note's scrollbar vanishes for the moment
+     a field measures its text. On a narrow screen that widens the dialog, the
+     field is sized for fewer lines than it shows, and the last lines are
+     hidden. Keeping the scrollbar's room keeps the dialog's width. */
+  scrollbar-gutter: stable;
   background-color: rgba(0, 0, 0, 0.6);
 }
 
