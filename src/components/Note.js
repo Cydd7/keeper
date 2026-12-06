@@ -4,7 +4,7 @@ import deleteIcon from "../assets/images/del_white.png";
 
 // The old editor could leave line breaks around a note's text, or save a
 // title that is only a line break; cards show neither.
-function Note({ title, content, onOpen, onDelete }) {
+function Note({ noteId, title, content, onOpen, onDelete }) {
   const heading = (title ?? "").trim();
   const text = (content ?? "").trimEnd();
 
@@ -16,7 +16,7 @@ function Note({ title, content, onOpen, onDelete }) {
   }
 
   return (
-    <div className="Note">
+    <div className="Note" data-note-id={noteId}>
       <div
         className="Note-main"
         role="button"

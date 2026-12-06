@@ -22,6 +22,22 @@ const GRID_OPTIONS = {
 // its card shows it, and that is what closing it compares against.
 const oneLine = (title) => (title ?? "").replace(/\s*\n\s*/g, " ").trim();
 
+// Enter or Space on a button clicks it with detail 0; a mouse click or a tap
+// has detail 1.
+const fromKeyboard = (event) => event?.type === "keydown" || event?.detail === 0;
+
+// Puts focus on a note's card, or on the add form's Title field when the note
+// isn't in the grid.
+function focusNoteOrForm(grid, id) {
+  const card = [...grid.querySelectorAll(".Note")].find(
+    (element) => element.dataset.noteId === id
+  );
+  const target = card
+    ? card.querySelector(".Note-main")
+    : document.querySelector(".CreateArea .Note-form-title");
+  target?.focus();
+}
+
 function NotesArea({
   uid,
   notes,
@@ -36,6 +52,10 @@ function NotesArea({
   const [visible, setVisible] = useState(false);
   const gridRef = useRef(null);
   const masonryRef = useRef(null);
+  // The note whose card takes focus when Undo from the keyboard brings it back.
+  const restoringRef = useRef(null);
+  // A note emptied in the dialog, deleted once the dialog has closed.
+  const emptiedRef = useRef(null);
 
   useEffect(() => {
     setVisible(true);
@@ -53,14 +73,23 @@ function NotesArea({
   useLayoutEffect(() => {
     masonryRef.current.reloadItems();
     masonryRef.current.layout();
+    const restoring = restoringRef.current;
+    if (restoring !== null && notes.some((note) => note.id === restoring)) {
+      restoringRef.current = null;
+      focusNoteOrForm(gridRef.current, restoring);
+    }
   }, [notes]);
 
   function openEditor(note) {
     setEditing({ note, title: oneLine(note.title), content: note.content ?? "" });
   }
 
-  // Deletes straight away, and offers Undo in the toast.
-  function removeNote(note, message) {
+  // Deletes straight away, and offers Undo in the toast. A delete made from the
+  // keyboard puts focus on Undo; if focus is still there when the toast goes,
+  // it moves to the restored note, or else to the note now in this one's place.
+  function removeNote(note, message, byKeyboard = false) {
+    const index = notes.findIndex((other) => other.id === note.id);
+    const nextId = (notes[index + 1] ?? notes[index - 1])?.id;
     deleteNote(uid, note.id).catch(() =>
       notify({ message: "Couldn't delete the note. Try again." })
     );
@@ -71,18 +100,23 @@ function NotesArea({
         restoreNote(uid, note).catch(() =>
           notify({ message: "Couldn't restore the note." })
         ),
+      takeFocus: byKeyboard,
+      onFocusLeave: (undone) => {
+        if (undone) restoringRef.current = note.id;
+        else focusNoteOrForm(gridRef.current, nextId);
+      },
     });
   }
 
   // Closing the dialog, by any route, saves what changed. A note emptied of
   // everything is deleted instead, with Undo. If the save is refused, the
   // dialog comes back with the changes, unless another note is open by then.
-  function closeEditor() {
+  function closeEditor(event) {
     const { note, title, content } = editing;
     const changed =
       title !== oneLine(note.title) || content !== (note.content ?? "");
     if (changed && title.trim() === "" && content.trim() === "") {
-      removeNote(note, "Empty note deleted");
+      emptiedRef.current = { note, byKeyboard: fromKeyboard(event) };
     } else if (changed) {
       updateNote(uid, note.id, { title, content }).catch(() => {
         notify({
@@ -92,6 +126,15 @@ function NotesArea({
       });
     }
     setEditing(null);
+  }
+
+  // The dialog has handed focus back to the note's card by now, so the Undo
+  // toast can take it from there.
+  function deleteEmptiedNote() {
+    const emptied = emptiedRef.current;
+    if (emptied === null) return;
+    emptiedRef.current = null;
+    removeNote(emptied.note, "Empty note deleted", emptied.byKeyboard);
   }
 
   let message = null;
@@ -112,6 +155,7 @@ function NotesArea({
       <Modal
         isOpen={editing !== null}
         onRequestClose={closeEditor}
+        onAfterClose={deleteEmptiedNote}
         contentLabel="Edit note"
         className="EditNote"
         overlayClassName="EditNote-overlay"
@@ -137,10 +181,13 @@ function NotesArea({
         {notes.map((note) => (
           <Note
             key={note.id}
+            noteId={note.id}
             title={note.title}
             content={note.content}
             onOpen={() => openEditor(note)}
-            onDelete={() => removeNote(note, "Note deleted")}
+            onDelete={(event) =>
+              removeNote(note, "Note deleted", fromKeyboard(event))
+            }
           />
         ))}
       </div>

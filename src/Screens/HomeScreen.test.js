@@ -173,3 +173,118 @@ test("a failed save is announced over the reopened note", async () => {
     "Couldn't save your note. Check your connection and try again."
   );
 });
+
+// Focus after a delete. Enter or Space on a button clicks it with detail 0; a
+// mouse click or a tap clicks it with detail 1.
+
+// Serves `notes`, and returns a function that delivers the next snapshot.
+function serveLiveNotes(notes) {
+  let onNotes;
+  subscribeToNotes.mockImplementation((uid, listener) => {
+    onNotes = listener;
+    listener(notes);
+    return () => {};
+  });
+  deleteNote.mockResolvedValue();
+  restoreNote.mockResolvedValue();
+  return (next) => act(() => onNotes(next));
+}
+
+const openButton = (name) => screen.getByRole("button", { name });
+const binOf = (name) =>
+  within(openButton(name).closest(".Note")).getByRole("button", { name: "Delete note" });
+
+function deleteFromKeyboard(name) {
+  const bin = binOf(name);
+  bin.focus();
+  fireEvent.click(bin, { detail: 0 });
+}
+
+test("deleting a note from the keyboard puts focus on Undo", () => {
+  const deliver = serveLiveNotes([groceries, bank]);
+  renderHomeScreen();
+
+  deleteFromKeyboard(/Groceries/);
+  deliver([bank]);
+
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
+});
+
+test("a mouse delete leaves focus alone", () => {
+  serveLiveNotes([groceries, bank]);
+  renderHomeScreen();
+
+  fireEvent.click(binOf(/Groceries/), { detail: 1 });
+
+  expect(document.activeElement).not.toBe(screen.getByRole("button", { name: "Undo" }));
+});
+
+test("Undo from the keyboard puts focus on the restored note", () => {
+  const deliver = serveLiveNotes([groceries, bank]);
+  renderHomeScreen();
+  deleteFromKeyboard(/Groceries/);
+  deliver([bank]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }), { detail: 0 });
+  deliver([groceries, bank]);
+
+  expect(document.activeElement).toBe(openButton(/Groceries/));
+});
+
+test("when the toast times out with focus on Undo, focus goes to the note in the deleted one's place", () => {
+  jest.useFakeTimers();
+  const deliver = serveLiveNotes([groceries, bank]);
+  renderHomeScreen();
+  deleteFromKeyboard(/Groceries/);
+  deliver([bank]);
+
+  act(() => jest.advanceTimersByTime(6000));
+
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  expect(document.activeElement).toBe(openButton(/Call the bank/));
+});
+
+test("after deleting the last card focus goes to the one before it, and with none left to Title", () => {
+  jest.useFakeTimers();
+  const deliver = serveLiveNotes([groceries, bank]);
+  renderHomeScreen();
+
+  deleteFromKeyboard(/Call the bank/);
+  deliver([groceries]);
+  act(() => jest.advanceTimersByTime(6000));
+  expect(document.activeElement).toBe(openButton(/Groceries/));
+
+  deleteFromKeyboard(/Groceries/);
+  deliver([]);
+  act(() => jest.advanceTimersByTime(6000));
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Title" }));
+});
+
+test("Tab from Undo carries on at the note in the deleted one's place", () => {
+  const deliver = serveLiveNotes([groceries, bank]);
+  renderHomeScreen();
+  deleteFromKeyboard(/Groceries/);
+  deliver([bank]);
+
+  fireEvent.keyDown(screen.getByRole("button", { name: "Undo" }), { key: "Tab" });
+
+  expect(document.activeElement).toBe(openButton(/Call the bank/));
+  expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+});
+
+test("emptying a note and pressing Escape puts focus on Undo", () => {
+  const deliver = serveLiveNotes([groceries, bank]);
+  renderHomeScreen();
+  const card = openButton(/Groceries/);
+  card.focus();
+  fireEvent.click(card, { detail: 0 });
+  const dialog = screen.getByRole("dialog", { name: "Edit note" });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: "Title" }), { target: { value: "" } });
+  fireEvent.change(within(dialog).getByRole("textbox", { name: "Note" }), { target: { value: "" } });
+
+  fireEvent.keyDown(dialog, { key: "Escape", code: "Escape", keyCode: 27 });
+  deliver([bank]);
+
+  expect(deleteNote).toHaveBeenCalledWith("u1", "a");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
+});
