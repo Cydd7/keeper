@@ -56,6 +56,8 @@ function NotesArea({
   const restoringRef = useRef(null);
   // A note emptied in the dialog, deleted once the dialog has closed.
   const emptiedRef = useRef(null);
+  // The edit dialog, while it is open.
+  const dialogRef = useRef(null);
 
   useEffect(() => {
     setVisible(true);
@@ -86,7 +88,8 @@ function NotesArea({
 
   // Deletes straight away, and offers Undo in the toast. A delete made from the
   // keyboard puts focus on Undo; if focus is still there when the toast goes,
-  // it moves to the restored note, or else to the note now in this one's place.
+  // it moves back into the edit dialog if one is open, or else to the restored
+  // note, or else to the note now in this one's place.
   function removeNote(note, message, byKeyboard = false) {
     const index = notes.findIndex((other) => other.id === note.id);
     const nextId = (notes[index + 1] ?? notes[index - 1])?.id;
@@ -102,7 +105,8 @@ function NotesArea({
         ),
       takeFocus: byKeyboard,
       onFocusLeave: (undone) => {
-        if (undone) restoringRef.current = note.id;
+        if (dialogRef.current) dialogRef.current.focus();
+        else if (undone) restoringRef.current = note.id;
         else focusNoteOrForm(gridRef.current, nextId);
       },
     });
@@ -156,6 +160,7 @@ function NotesArea({
         isOpen={editing !== null}
         onRequestClose={closeEditor}
         onAfterClose={deleteEmptiedNote}
+        contentRef={(node) => (dialogRef.current = node)}
         contentLabel="Edit note"
         className="EditNote"
         overlayClassName="EditNote-overlay"

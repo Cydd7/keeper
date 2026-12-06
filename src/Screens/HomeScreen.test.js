@@ -288,3 +288,23 @@ test("emptying a note and pressing Escape puts focus on Undo", () => {
   expect(deleteNote).toHaveBeenCalledWith("u1", "a");
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
 });
+
+// A pointer can reach Undo while the dialog is open, and Chrome focuses a
+// button when it is pressed.
+test("Undo clicked over the open dialog leaves focus in the dialog, where Escape still works", () => {
+  const deliver = serveLiveNotes([groceries, bank]);
+  renderHomeScreen();
+  fireEvent.click(binOf(/Groceries/), { detail: 1 });
+  deliver([bank]);
+  fireEvent.click(openButton(/Call the bank/), { detail: 1 });
+  const dialog = screen.getByRole("dialog", { name: "Edit note" });
+
+  const undo = screen.getByRole("button", { name: "Undo" });
+  undo.focus();
+  fireEvent.click(undo, { detail: 1 });
+  deliver([groceries, bank]);
+
+  expect(dialog.contains(document.activeElement)).toBe(true);
+  fireEvent.keyDown(document.activeElement, { key: "Escape", code: "Escape", keyCode: 27 });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
