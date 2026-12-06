@@ -38,6 +38,18 @@ function useAutosize(ref, value) {
       observer.disconnect();
     };
   }, [ref]);
+
+  // Windows contrast themes give the fields more room under the last line
+  // (NoteForm.css), so they fit again when such a theme is turned on or off.
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return undefined;
+    const contrastTheme = window.matchMedia("(forced-colors: active)");
+    const refit = () => {
+      fittedWidth.current = fitToText(ref.current);
+    };
+    contrastTheme.addEventListener("change", refit);
+    return () => contrastTheme.removeEventListener("change", refit);
+  }, [ref]);
 }
 
 // The title and body fields used to add a note and to edit one. Plain textareas

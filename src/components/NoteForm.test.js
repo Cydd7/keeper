@@ -104,3 +104,61 @@ describe("when a field's width changes", () => {
     expect(note.style.height).toBe("90px");
   });
 });
+
+describe("when a Windows contrast theme is turned on or off", () => {
+  // Contrast themes give the fields 4px more room under the last line
+  // (NoteForm.css). jsdom has no layout and no media queries; these stand in
+  // for fields whose text needs 70px normally and 74px in a contrast theme.
+  let theme;
+
+  beforeEach(() => {
+    theme = { forced: false, listeners: [] };
+    jest
+      .spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get")
+      .mockImplementation(() => (theme.forced ? 74 : 70));
+    window.matchMedia = (media) => ({
+      media,
+      get matches() {
+        return theme.forced;
+      },
+      addEventListener: (type, listener) => theme.listeners.push(listener),
+      removeEventListener: (type, listener) => {
+        theme.listeners = theme.listeners.filter((other) => other !== listener);
+      },
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    delete window.matchMedia;
+  });
+
+  function switchTheme(forced) {
+    theme.forced = forced;
+    act(() => theme.listeners.forEach((listener) => listener({ matches: forced })));
+  }
+
+  test("both fields fit their text again", () => {
+    renderForm({ title: "Packing", content: "Socks" });
+    expect(screen.getByLabelText("Note").style.height).toBe("70px");
+
+    switchTheme(true);
+
+    expect(screen.getByLabelText("Title").style.height).toBe("74px");
+    expect(screen.getByLabelText("Note").style.height).toBe("74px");
+
+    switchTheme(false);
+
+    expect(screen.getByLabelText("Title").style.height).toBe("70px");
+    expect(screen.getByLabelText("Note").style.height).toBe("70px");
+  });
+
+  test("the form stops listening when it closes", () => {
+    const { unmount } = renderForm({ content: "Socks" });
+    expect(theme.listeners).toHaveLength(2);
+
+    unmount();
+
+    expect(theme.listeners).toHaveLength(0);
+  });
+});

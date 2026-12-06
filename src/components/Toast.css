@@ -46,6 +46,11 @@
   background-color: rgba(245, 186, 19, 0.12);
 }
 
+/* Close to the button, so the ring stays clear of the box's border. */
+.Toast-action:focus-visible {
+  outline-offset: 0;
+}
+
 @media only screen and (max-width: 600px) {
   .Toast-region {
     left: 8px;

@@ -65,10 +65,12 @@
 .Header-search-input::-webkit-search-cancel-button:hover {
   background-color: #ddd;
 }
-/* It takes no room when there is nothing to clear or the box isn't in use, so
-   phones show the whole placeholder, and more of a search left in the box. */
+/* Only while the box is in use and has text. Out of the way, it takes no room,
+   so phones show the whole placeholder and more of a search left in the box.
+   Shown on hover too, it would appear under a tap or click aimed at the end of
+   that search, and clear it. */
 .Header-search-input:placeholder-shown::-webkit-search-cancel-button,
-.Header-search-input:not(:focus):not(:hover)::-webkit-search-cancel-button {
+.Header-search-input:not(:focus)::-webkit-search-cancel-button {
   display: none;
 }
 /* Windows contrast themes would paint the cross in the box's own colour,
