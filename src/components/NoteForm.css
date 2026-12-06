@@ -29,6 +29,13 @@
   outline-offset: -4px;
   border-radius: 8px;
 }
+/* There, room between the last line and the ring, so selected text doesn't
+   run into it. */
+@media (forced-colors: active) {
+  .Note-form textarea {
+    padding-bottom: 8px;
+  }
+}
 
 .Note-form textarea::placeholder {
   color: #9aa0a6;
