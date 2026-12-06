@@ -81,16 +81,22 @@ test("a card stays with its note when the notes reorder", () => {
   expect(card(/Groceries/)).toBe(groceriesCard);
 });
 
-// In a browser, clicking a card also focuses it; fireEvent.click doesn't.
-function openGroceries() {
-  const { notify } = renderNotes([groceries, bank]);
-  const groceriesCard = screen.getByRole("button", { name: /Groceries/ });
-  groceriesCard.focus();
-  fireEvent.click(groceriesCard);
+// Opens `note`, shown beside another, by clicking the card named `name`. In a
+// browser, clicking a card also focuses it; fireEvent.click doesn't.
+function openNote(note, name) {
+  const { notify } = renderNotes([note, bank]);
+  const noteCard = screen.getByRole("button", { name });
+  noteCard.focus();
+  fireEvent.click(noteCard);
   const dialog = screen.getByRole("dialog", { name: "Edit note" });
-  const field = (name) => within(dialog).getByRole("textbox", { name });
+  const field = (label) => within(dialog).getByRole("textbox", { name: label });
   const close = () => fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
-  return { groceriesCard, dialog, field, close, notify };
+  return { noteCard, dialog, field, close, notify };
+}
+
+function openGroceries() {
+  const opened = openNote(groceries, /Groceries/);
+  return { ...opened, groceriesCard: opened.noteCard };
 }
 
 test("clicking a note opens it in the Edit note dialog", () => {
@@ -237,6 +243,57 @@ test("a failed save doesn't replace a note opened since", async () => {
   expect(notify).toHaveBeenCalledTimes(1);
   const dialog = screen.getByRole("dialog", { name: "Edit note" });
   expect(within(dialog).getByRole("textbox", { name: "Title" }).value).toBe("Call the bank");
+});
+
+// The old editor could save line breaks in a title: "Groceries\n\n" when Enter
+// was pressed after it, or "\n" when the title was cleared.
+test("an old title ending in line breaks opens on one line, and closing it untouched saves nothing", () => {
+  const { field, close, notify } = openNote({ ...groceries, title: "Groceries\n\n" }, /Groceries/);
+
+  expect(field("Title").value).toBe("Groceries");
+  close();
+
+  expect(updateNote).not.toHaveBeenCalled();
+  expect(deleteNote).not.toHaveBeenCalled();
+  expect(notify).not.toHaveBeenCalled();
+});
+
+// Types `text` at `position` the way a browser does: the field's value and
+// caret change first, then React hears the input event.
+function typeAt(textarea, position, text) {
+  const value = textarea.value.slice(0, position) + text + textarea.value.slice(position);
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(textarea, value);
+  textarea.setSelectionRange(position + text.length, position + text.length);
+  fireEvent.input(textarea);
+}
+
+test("typing in an old two-line title keeps the caret where the person typed", () => {
+  const { field } = openNote({ ...groceries, title: "Shopping\nlist" }, /Shopping/);
+
+  typeAt(field("Title"), "Shopping".length, "s");
+
+  expect(field("Title").value).toBe("Shoppings list");
+  expect(field("Title").selectionStart).toBe("Shoppings".length);
+});
+
+test("editing an old note saves its title on one line", () => {
+  const { field, close } = openNote({ ...groceries, title: "Groceries\n\n" }, /Groceries/);
+
+  fireEvent.change(field("Note"), { target: { value: "Milk\nTea" } });
+  close();
+
+  expect(updateNote).toHaveBeenCalledWith("u1", "a", { title: "Groceries", content: "Milk\nTea" });
+});
+
+test("opening and closing an old blank note neither saves nor deletes it", () => {
+  const { field, close, notify } = openNote({ ...groceries, title: "\n", content: "\n" }, "Empty note");
+
+  expect(field("Title").value).toBe("");
+  close();
+
+  expect(updateNote).not.toHaveBeenCalled();
+  expect(deleteNote).not.toHaveBeenCalled();
+  expect(notify).not.toHaveBeenCalled();
 });
 
 test("a failed delete is reported in a toast", async () => {

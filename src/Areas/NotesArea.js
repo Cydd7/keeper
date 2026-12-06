@@ -17,6 +17,11 @@ const GRID_OPTIONS = {
   transitionDuration: 0,
 };
 
+// The old editor could save line breaks in a title, such as "Groceries\n\n"
+// when Enter was pressed after it. The dialog opens a title on one line, as
+// its card shows it, and that is what closing it compares against.
+const oneLine = (title) => (title ?? "").replace(/\s*\n\s*/g, " ").trim();
+
 function NotesArea({
   uid,
   notes,
@@ -51,7 +56,7 @@ function NotesArea({
   }, [notes]);
 
   function openEditor(note) {
-    setEditing({ note, title: note.title ?? "", content: note.content ?? "" });
+    setEditing({ note, title: oneLine(note.title), content: note.content ?? "" });
   }
 
   // Deletes straight away, and offers Undo in the toast.
@@ -75,7 +80,7 @@ function NotesArea({
   function closeEditor() {
     const { note, title, content } = editing;
     const changed =
-      title !== (note.title ?? "") || content !== (note.content ?? "");
+      title !== oneLine(note.title) || content !== (note.content ?? "");
     if (changed && title.trim() === "" && content.trim() === "") {
       removeNote(note, "Empty note deleted");
     } else if (changed) {
