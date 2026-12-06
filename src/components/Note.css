@@ -11,8 +11,10 @@
   cursor: pointer;
   /* font-size: 12px; */
 }
-/* A note with nothing to show still needs somewhere to click: one title line. */
-.Note-main {
+/* A note with nothing to show still needs somewhere to click: one title line.
+   Only when empty: on a card with text, a min-height changes how the last
+   line's margin collapses, and a one-line card comes out 9px shorter. */
+.Note-main:empty {
   min-height: 2.4rem;
 }
 .Note-main > h2 {
