@@ -23,6 +23,13 @@
   overflow-wrap: anywhere;
 }
 
+/* The ring only shows in Windows contrast themes (see evening.css). Inside
+   the field, so it doesn't cross the card's border. */
+.Note-form textarea:focus-visible {
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+
 .Note-form textarea::placeholder {
   color: #9aa0a6;
   opacity: 1;

@@ -15,6 +15,8 @@
   max-width: 560px;
   min-height: 48px;
   padding: 6px 8px 6px 16px;
+  /* The cards' border, so the box stands out from the dark page. */
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 4px;
   background-color: #323232;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);

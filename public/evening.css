@@ -17,10 +17,11 @@ html {
   outline-offset: 2px;
 }
 
-/* Text boxes show a blinking caret when focused, so they go without the ring. */
+/* Text boxes show a blinking caret when focused, so they go without the ring.
+   A transparent ring, not none: Windows contrast themes still draw it. */
 textarea:focus,
 input:not([type="submit"], [type="button"], [type="reset"], [type="checkbox"], [type="radio"]):focus {
-  outline: none;
+  outline: 2px solid transparent;
 }
 
 body {

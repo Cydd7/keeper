@@ -53,9 +53,10 @@
 .Header-search-input::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-left: 8px;
+  /* At 14px the cross came out pinched on standard screens. */
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
   background-color: #9aa0a6;
   -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='black' stroke-width='2.5' stroke-linecap='round'/></svg>") center / contain no-repeat;
   mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='black' stroke-width='2.5' stroke-linecap='round'/></svg>") center / contain no-repeat;
@@ -64,9 +65,20 @@
 .Header-search-input::-webkit-search-cancel-button:hover {
   background-color: #ddd;
 }
-/* With nothing to clear it takes no room, so phones show the whole placeholder. */
-.Header-search-input:placeholder-shown::-webkit-search-cancel-button {
+/* It takes no room when there is nothing to clear or the box isn't in use, so
+   phones show the whole placeholder, and more of a search left in the box. */
+.Header-search-input:placeholder-shown::-webkit-search-cancel-button,
+.Header-search-input:not(:focus):not(:hover)::-webkit-search-cancel-button {
   display: none;
+}
+/* Windows contrast themes would paint the cross in the box's own colour,
+   hiding it, so there it takes the theme's text colour. */
+@media (forced-colors: active) {
+  .Header-search-input::-webkit-search-cancel-button,
+  .Header-search-input::-webkit-search-cancel-button:hover {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
 }
 
 .Header-logout {
