@@ -1,0 +1,60 @@
+/* Bottom left, above the page and the edit dialog. */
+.Toast-region {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 1100;
+}
+
+.Toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 288px;
+  max-width: 560px;
+  min-height: 48px;
+  padding: 6px 8px 6px 16px;
+  /* The cards' border, so the box stands out from the dark page. */
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+  background-color: #323232;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  font-size: 2rem;
+}
+
+/* evening.css colours every element, so each part sets its own colour. */
+.Toast-message {
+  flex: 1;
+  color: #e8eaed;
+}
+
+/* The app's yellow: 7.3:1 against the message, and 5.7:1 against the hover tint. */
+.Toast-action {
+  flex: none;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #f5ba13;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.Toast-action:hover {
+  background-color: rgba(245, 186, 19, 0.12);
+}
+
+@media only screen and (max-width: 600px) {
+  .Toast-region {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+  }
+
+  .Toast {
+    min-width: 0;
+    max-width: none;
+  }
+}

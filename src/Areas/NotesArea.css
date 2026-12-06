@@ -1,28 +1,3 @@
-/* .notesArea {
-  display: flex;
-  flex-wrap: wrap;
-  width: 100%;
-  justify-content: space-evenly;
-}
-.column1 {
-  flex-basis: 45%;
-  max-width: 45%;
-  display: flex;
-  justify-content: flex-end;
-  flex-direction: column-reverse;
-  border: 3px solid firebrick;
-}
-.column2 {
-  flex-basis: 45%;
-  max-width: 45%;
-  justify-content: flex-end;
-
-  display: flex;
-
-  flex-direction: column-reverse;
-  border: 3px solid firebrick;
-} */
-
 @keyframes fadein {
   0% {
     opacity: 0;
@@ -47,44 +22,48 @@
   opacity: 1;
 }
 
-.NotesArea-reload-bar {
-  position: relative;
-  height: 5vw;
-}
-
-.NotesArea-btn {
-  position: absolute;
-  right: 10vw;
-  /* background-color: rgba(128, 128, 128, 0.3); */
-  background-color: transparent;
-  border: 0;
-  border-radius: 50%;
-  width: 1vw;
-  height: 1vw;
-  cursor: pointer;
-  /* background: radial-gradient(circle at 10px, #f5b914, 10px, #f5b914, 20px); */
-}
-
-.NotesArea-btn > i {
-  /* color: #f5b914; */
-  color: #ccc;
-  font-size: 2.2vw;
-  -webkit-text-stroke: 8px rgba(128, 128, 128, 0.3);
+/* Loading failed, no notes yet, or nothing matches the search. */
+.NotesArea-message {
+  margin: 32px 16px 0;
+  text-align: center;
+  font-size: 2rem;
+  color: #9aa0a6;
 }
 
 .grid {
-  /* width: 100%; */
   width: 90vw;
   min-height: 100px;
-  margin: 0 auto;
+  margin: 16px auto 0;
 }
 
-@media only screen and (max-width: 800px) {
-  .NotesArea-btn > i {
-    font-size: 25px;
-  }
-  .NotesArea-reload-bar {
-    position: relative;
-    height: 40px;
-  }
+/* The edit dialog: an opaque card over the dimmed page, above the header. */
+.EditNote-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 10vh 16px;
+  overflow-y: auto;
+  /* With classic scrollbars, a long note's scrollbar vanishes for the moment
+     a field measures its text. On a narrow screen that widens the dialog, the
+     field is sized for fewer lines than it shows, and the last lines are
+     hidden. Keeping the scrollbar's room keeps the dialog's width. */
+  scrollbar-gutter: stable;
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.EditNote {
+  box-sizing: border-box;
+  width: min(600px, 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background-color: hsl(225, 6%, 16%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* The dialog itself takes focus when it opens, which needs no ring. */
+.EditNote:focus {
+  outline: none;
 }

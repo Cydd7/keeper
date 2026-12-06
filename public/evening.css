@@ -7,7 +7,21 @@
 
 html {
   font-family: "Source Sans Pro", sans-serif;
-  font-size: 8px;
+  /* 8px with the browser's default text size, and larger when people choose larger text. */
+  font-size: 50%;
+}
+
+/* Keyboard focus is always visible. */
+:focus-visible {
+  outline: 2px solid #f5ba13;
+  outline-offset: 2px;
+}
+
+/* Text boxes show a blinking caret when focused, so they go without the ring.
+   A transparent ring, not none: Windows contrast themes still draw it. */
+textarea:focus,
+input:not([type="submit"], [type="button"], [type="reset"], [type="checkbox"], [type="radio"]):focus {
+  outline: 2px solid transparent;
 }
 
 body {

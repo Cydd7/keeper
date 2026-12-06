@@ -7,10 +7,11 @@ Keeper is a Google Keep–style note-taking web app built with React, Redux Tool
 ## Features
 
 - **Accounts:** sign up and sign in with email and password (Firebase Authentication). Sessions persist across reloads.
-- **Notes:** add notes with a title and a body, click a note to edit it in a pop-up (changes are saved when you close it), and delete it with the bin icon.
+- **Notes:** add notes with a title and a body, click a note to edit it in a pop-up (changes are saved when you close it), and delete it with the bin icon. **Undo** in the message that appears brings a deleted note back for six seconds, and a note you empty completely is deleted the same way.
 - **Real-time sync:** notes are streamed from Firestore with a live listener, newest first. Editing a note moves it to the top.
 - **Search:** the search bar filters notes by title and content as you type.
-- **Masonry grid:** notes are laid out as cards in a staggered grid. The ↻ button re-flows it.
+- **Masonry grid:** notes are laid out as cards in a staggered grid that re-flows by itself as notes change and the window resizes.
+- **Keyboard support:** Tab moves through the notes and buttons with a visible focus ring, Enter or Space opens a note, Escape closes the editor and saves it, and Enter in a title moves on to the note's body.
 - **Dark theme.**
 
 ## Tech stack
@@ -121,7 +122,7 @@ keeper/
 │   ├── App.js            auth listener and routing: loading → sign-in → notes
 │   ├── firebase.js       initialises Firebase from the REACT_APP_FIREBASE_* variables
 │   ├── app/store.js      Redux store
-│   ├── features/         Redux slices: signed-in user, masonry layout
+│   ├── features/         Redux slice: signed-in user
 │   ├── Screens/          LoginScreen, HomeScreen, LoadingScreen
 │   ├── Areas/            Header (search, sign-out), CreateArea (note editor),
 │   │                     NotesArea (grid and edit pop-up), Footer, RichTextbox

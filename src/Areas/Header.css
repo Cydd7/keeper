@@ -20,6 +20,11 @@
   color: #444;
 }
 
+/* The yellow focus ring would vanish against the yellow bar. */
+.Header :focus-visible {
+  outline-color: #202124;
+}
+
 .Header-search-form {
   border: 2px solid #0000;
   border-radius: 4px;
@@ -27,21 +32,53 @@
 }
 
 .Header-search-input {
+  appearance: none;
   flex: 4;
   padding: 8px 20px;
   box-sizing: border-box;
   font-size: 16px;
   border: 1px solid transparent;
-  outline: none;
   border-radius: 4px;
 
   background-color: #333;
   width: 15vw;
   box-shadow: 0 0 0.3em 0.2em #0003 inset;
-  transition: all 0.5s ease-in-out;
+  transition: width 0.5s ease-in-out;
 }
 .Header-search-input:focus {
   width: 25vw;
+}
+
+/* Chrome and Safari draw a blue clear button; this grey one suits the dark box. */
+.Header-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  /* At 14px the cross came out pinched on standard screens. */
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  background-color: #9aa0a6;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='black' stroke-width='2.5' stroke-linecap='round'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='black' stroke-width='2.5' stroke-linecap='round'/></svg>") center / contain no-repeat;
+  cursor: pointer;
+}
+.Header-search-input::-webkit-search-cancel-button:hover {
+  background-color: #ddd;
+}
+/* It takes no room when there is nothing to clear or the box isn't in use, so
+   phones show the whole placeholder, and more of a search left in the box. */
+.Header-search-input:placeholder-shown::-webkit-search-cancel-button,
+.Header-search-input:not(:focus):not(:hover)::-webkit-search-cancel-button {
+  display: none;
+}
+/* Windows contrast themes would paint the cross in the box's own colour,
+   hiding it, so there it takes the theme's text colour. */
+@media (forced-colors: active) {
+  .Header-search-input::-webkit-search-cancel-button,
+  .Header-search-input::-webkit-search-cancel-button:hover {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
 }
 
 .Header-logout {
@@ -66,18 +103,27 @@
   width: 100%;
   height: 100%;
   font-size: 16px;
-  color: #333;
-  letter-spacing: 2px;
+  /* Dark text, 4.6:1 against the button's yellow. */
+  color: #1f2023;
+  letter-spacing: 1px;
   cursor: pointer;
-  text-transform: uppercase;
-  outline: none;
   border: none;
   border-radius: 4px;
 
   background-color: #ae8000;
   box-shadow: 0 0 0.3em 0.2em #0003 inset;
-  transition: all 0.7s ease;
+  transition: box-shadow 0.7s ease, background-color 0.7s ease;
 }
+/* evening.css colours every element, so the words and the icon take the button's dark colour. */
+.Header-logout-text,
+.Header-logout-icon {
+  color: inherit;
+}
+/* Phones get the power icon instead of the words (see the 450px rule below). */
+.Header-logout-btn .Header-logout-icon {
+  display: none;
+}
+
 .Header-logout-btn:hover {
   box-shadow: 0 0 0.3em 0.2em #0000 inset;
   background-color: #0000;
@@ -125,6 +171,7 @@
 
   .Header-search-input {
     width: 25vw;
+    padding: 8px 12px;
   }
   .Header-search-input:focus {
     width: 40vw;
@@ -136,5 +183,11 @@
   .Header-logout-btn {
     font-size: 20px;
     letter-spacing: 1px;
+  }
+  .Header-logout-btn .Header-logout-text {
+    display: none;
+  }
+  .Header-logout-btn .Header-logout-icon {
+    display: inline-block;
   }
 }
