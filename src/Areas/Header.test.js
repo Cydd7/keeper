@@ -106,10 +106,17 @@ describe("the search box's clear button", () => {
   // The stylesheet shows the clear button for this class.
   const shownForPointer = () => searchBox().classList.contains("Header-search-input-mouse-over");
 
-  // A pointer coming over the box ("over") or leaving it ("out"), as the browser
-  // reports it. jsdom's events carry no pointer type, so it is added here.
-  function pointer(direction, pointerType) {
-    const event = direction === "over" ? createEvent.pointerOver(searchBox()) : createEvent.pointerOut(searchBox());
+  // A pointer coming over the box ("over"), leaving it ("out"), pressing it
+  // ("down") or moving on it ("move"), as the browser reports it. jsdom's events
+  // carry no pointer type, so it is added here.
+  const createPointerEvent = {
+    over: createEvent.pointerOver,
+    out: createEvent.pointerOut,
+    down: createEvent.pointerDown,
+    move: createEvent.pointerMove,
+  };
+  function pointer(action, pointerType) {
+    const event = createPointerEvent[action](searchBox());
     Object.defineProperty(event, "pointerType", { value: pointerType });
     fireEvent(searchBox(), event);
   }
@@ -133,12 +140,61 @@ describe("the search box's clear button", () => {
     expect(shownForPointer()).toBe(false);
   });
 
-  test("stays for a resting mouse pointer when a finger lifts off the box", () => {
+  test("does not show for a pen over the box", () => {
+    render(<NotesWithSearch />);
+
+    pointer("over", "pen");
+
+    expect(shownForPointer()).toBe(false);
+  });
+
+  // On a tablet or a touch-screen laptop, the mouse pointer can be left resting
+  // on the box while the person carries on with a finger or a pen. That press
+  // must not land on a clear button the person cannot see.
+  test("goes when a finger presses the box, though a mouse pointer rests on it", () => {
     render(<NotesWithSearch />);
     pointer("over", "mouse");
 
     pointer("over", "touch");
-    pointer("out", "touch");
+    pointer("down", "touch");
+
+    expect(shownForPointer()).toBe(false);
+  });
+
+  test("goes when a pen presses the box, though a mouse pointer rests on it", () => {
+    render(<NotesWithSearch />);
+    pointer("over", "mouse");
+
+    pointer("down", "pen");
+
+    expect(shownForPointer()).toBe(false);
+  });
+
+  test("comes back when the resting mouse pointer moves on the box again", () => {
+    render(<NotesWithSearch />);
+    pointer("over", "mouse");
+    pointer("down", "touch");
+
+    pointer("move", "mouse");
+
+    expect(shownForPointer()).toBe(true);
+  });
+
+  test("does not come back for a finger moving on the box", () => {
+    render(<NotesWithSearch />);
+    pointer("over", "mouse");
+    pointer("down", "touch");
+
+    pointer("move", "touch");
+
+    expect(shownForPointer()).toBe(false);
+  });
+
+  test("stays while the mouse presses the box, so a click can reach the button", () => {
+    render(<NotesWithSearch />);
+    pointer("over", "mouse");
+
+    pointer("down", "mouse");
 
     expect(shownForPointer()).toBe(true);
   });

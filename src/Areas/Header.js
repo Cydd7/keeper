@@ -45,6 +45,16 @@ function Header({ onSearch, simple }) {
               onPointerLeave={(event) => {
                 if (event.pointerType === "mouse") setMouseOver(false);
               }}
+              // A finger or pen pressing the box hides the button at once, even
+              // with a mouse pointer resting there: its tap would otherwise land
+              // on a button the person cannot see.
+              onPointerDown={(event) => {
+                if (event.pointerType !== "mouse") setMouseOver(false);
+              }}
+              // The mouse moving on the box again shows the button again.
+              onPointerMove={(event) => {
+                if (event.pointerType === "mouse") setMouseOver(true);
+              }}
             />
           </form>
 
