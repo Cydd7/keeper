@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 
 import Header from "../Areas/Header";
@@ -7,62 +7,62 @@ import CreateArea from "../Areas/CreateArea";
 import NotesArea from "../Areas/NotesArea";
 import { selectUser } from "../features/userSlice";
 import "./HomeScreen.css";
-import { settingNotesList } from "../components/Utils";
-var Masonry = require("masonry-layout");
+import Toast from "../components/Toast";
+import { filterNotes } from "../components/filterNotes";
+import { subscribeToNotes } from "../components/Utils";
 
 function HomeScreen() {
-  //State of note and list of notes
-  const [createNote, setCreateNote] = useState({ title: "", content: "" });
-  const [notesList, setNotesList] = useState([]);
-  const [list, setList] = useState([]);
-  const [editNote, setEditNote] = useState({ title: "", content: "" });
+  const [notes, setNotes] = useState([]);
+  // "loading" until the first snapshot arrives, then "ready", or "failed".
+  const [status, setStatus] = useState("loading");
+  const [query, setQuery] = useState("");
+  const [toast, setToast] = useState(null);
   const user = useSelector(selectUser);
-  const [msnry, setMsnry] = useState(null);
 
-  console.log("NotesList: ", notesList);
+  const uid = user.uid;
 
+  // Shows a message in the toast, replacing whatever it showed before.
+  const notify = useCallback(
+    (next) => setToast({ ...next, id: Date.now() + Math.random() }),
+    []
+  );
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  // Listen to this user's notes while the screen is open, and stop when it closes.
   useEffect(() => {
-    settingNotesList(user, setList, setNotesList);
-  }, [user]);
+    return subscribeToNotes(
+      uid,
+      (latest) => {
+        setNotes(latest);
+        setStatus("ready");
+      },
+      () => {
+        setStatus("failed");
+        notify({
+          message:
+            "Couldn't load your notes. Check your connection and reload the page.",
+        });
+      }
+    );
+  }, [uid, notify]);
 
-  useEffect(() => {
-    // When notes are loaded initiate masonry
-    if (notesList.length!==0) {
-      setMsnry(
-        new Masonry(".grid", {
-          columnWidth: 0,
-          itemSelector: ".Note",
-          fitWidth: true,
-          gutter: 0,
-        })
-      );
-    }
-    return () => {};
-  }, [notesList]);
+  const visibleNotes = useMemo(() => filterNotes(notes, query), [notes, query]);
 
   return (
     <div className="HomeScreen">
-      <Header msnry={msnry} setNotesList={setNotesList} list={list} />
-      <CreateArea
-        createNote={createNote}
-        setCreateNote={setCreateNote}
-        notesList={notesList}
-        setNotesList={setNotesList}
-        editNote={editNote}
-        setEditNote={setEditNote}
-        user={user}
-      />
+      <Header onSearch={setQuery} />
+      <CreateArea uid={uid} notify={notify} />
       <NotesArea
-        msnry={msnry}
-        createNote={createNote}
-        setCreateNote={setCreateNote}
-        notesList={notesList}
-        setNotesList={setNotesList}
-        editNote={editNote}
-        setEditNote={setEditNote}
-        user={user}
+        uid={uid}
+        notes={visibleNotes}
+        query={query}
+        totalCount={notes.length}
+        loading={status === "loading"}
+        loadFailed={status === "failed"}
+        notify={notify}
       />
       <Footer />
+      <Toast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

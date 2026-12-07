@@ -2,7 +2,7 @@ import React from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import Box from "@mui/material/Box";
 
-function Loader() {
+function Loader({ label = "Loading" }) {
   return (
     <Box
       sx={{
@@ -13,7 +13,7 @@ function Loader() {
         justifyContent: "center",
       }}
     >
-      <CircularProgress />
+      <CircularProgress aria-label={label} />
     </Box>
   );
 }
