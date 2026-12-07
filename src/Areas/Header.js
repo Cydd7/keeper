@@ -8,6 +8,11 @@ import "./Header.css";
 // button; `simple` leaves just the name, for the sign-in and loading screens.
 function Header({ onSearch, simple }) {
   const [search, setSearch] = useState("");
+  // Whether a mouse pointer is over the search box. The clear button shows
+  // then, as browsers do with their own. Only a mouse counts: on a touch
+  // screen, the tap that showed the button would land on it and clear the
+  // search.
+  const [mouseOver, setMouseOver] = useState(false);
   const dispatch = useDispatch();
 
   // Search once typing pauses for 300 ms, not on every keystroke.
@@ -31,9 +36,15 @@ function Header({ onSearch, simple }) {
               type="search"
               aria-label="Search notes"
               placeholder="Search"
-              className="Header-search-input"
+              className={`Header-search-input${mouseOver ? " Header-search-input-mouse-over" : ""}`}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") setMouseOver(true);
+              }}
+              onPointerLeave={(event) => {
+                if (event.pointerType === "mouse") setMouseOver(false);
+              }}
             />
           </form>
 

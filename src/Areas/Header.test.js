@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 
 import Header from "./Header";
@@ -99,4 +99,47 @@ test("the sign-out button reads Sign Out", () => {
   render(<NotesWithSearch />);
 
   expect(screen.getByRole("button", { name: "Sign Out" }).textContent).toBe("Sign Out");
+});
+
+describe("the search box's clear button", () => {
+  const searchBox = () => screen.getByRole("searchbox");
+  // The stylesheet shows the clear button for this class.
+  const shownForPointer = () => searchBox().classList.contains("Header-search-input-mouse-over");
+
+  // A pointer coming over the box ("over") or leaving it ("out"), as the browser
+  // reports it. jsdom's events carry no pointer type, so it is added here.
+  function pointer(direction, pointerType) {
+    const event = direction === "over" ? createEvent.pointerOver(searchBox()) : createEvent.pointerOut(searchBox());
+    Object.defineProperty(event, "pointerType", { value: pointerType });
+    fireEvent(searchBox(), event);
+  }
+
+  test("shows while a mouse pointer is over the box", () => {
+    render(<NotesWithSearch />);
+    expect(shownForPointer()).toBe(false);
+
+    pointer("over", "mouse");
+    expect(shownForPointer()).toBe(true);
+
+    pointer("out", "mouse");
+    expect(shownForPointer()).toBe(false);
+  });
+
+  test("does not show for a finger on the box, whose tap would press it", () => {
+    render(<NotesWithSearch />);
+
+    pointer("over", "touch");
+
+    expect(shownForPointer()).toBe(false);
+  });
+
+  test("stays for a resting mouse pointer when a finger lifts off the box", () => {
+    render(<NotesWithSearch />);
+    pointer("over", "mouse");
+
+    pointer("over", "touch");
+    pointer("out", "touch");
+
+    expect(shownForPointer()).toBe(true);
+  });
 });

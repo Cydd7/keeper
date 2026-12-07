@@ -76,12 +76,12 @@
 .Header-search-input:not(:focus)::-webkit-search-cancel-button {
   visibility: hidden;
 }
-/* A mouse pointer over the box shows it as well, as browsers do. Not a finger:
-   a tap would show it and press it in one go. */
-@media (hover: hover) and (pointer: fine) {
-  .Header-search-input:hover::-webkit-search-cancel-button {
-    visibility: visible;
-  }
+/* A mouse pointer over the box shows it as well, as browsers do. Header.js
+   sets the class, for a mouse only. :hover would not do: it is also true under
+   a finger, and on a laptop with a touch screen the tap that showed the button
+   would press it. */
+.Header-search-input.Header-search-input-mouse-over::-webkit-search-cancel-button {
+  visibility: visible;
 }
 /* Windows contrast themes would paint the cross in the box's own colour,
    hiding it, so there it takes the theme's text colour. */
