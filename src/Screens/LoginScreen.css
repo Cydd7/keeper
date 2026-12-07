@@ -97,10 +97,10 @@ input:-webkit-autofill:nth-child(2) {
     0 1px 1px rgba(255, 255, 255, 0.2);
 }
 /* The focus ring only shows in Windows contrast themes (see evening.css).
-   Inside the field, it stays clear of the border, and of the icons on narrow
-   screens. */
+   Well inside the field, it sits 3px from the border and 5px from the text,
+   and stays clear of the icons on narrow screens. */
 .User-box > input:focus-visible {
-  outline-offset: -4px;
+  outline-offset: -6px;
 }
 
 .Login-box-btn {
