@@ -12,6 +12,15 @@
   box-shadow: 0 8px 8px #151515;
   z-index: 999;
 }
+/* The bar stays at the top of the window, 74px tall at most. Left alone, the
+   browser brings the text cursor, or a control reached with Tab, to the
+   window's top edge, underneath the bar. This stops it just below the bar.
+   It applies only while the keyboard is in something outside the bar: the bar's
+   own controls sit inside that strip, and the browser would scroll the page
+   trying to move them out of it. */
+html:has(:focus:not(.Header *)) {
+  scroll-padding-top: 82px;
+}
 .Header h1 {
   user-select: none;
   font-size: 36px;
