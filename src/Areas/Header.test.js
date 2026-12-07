@@ -148,9 +148,30 @@ describe("the search box's clear button", () => {
     expect(shownForPointer()).toBe(false);
   });
 
+  test("does not show for a pen moving on the box", () => {
+    render(<NotesWithSearch />);
+
+    pointer("over", "pen");
+    pointer("move", "pen");
+
+    expect(shownForPointer()).toBe(false);
+  });
+
+  test("stays for a resting mouse pointer when a pen passes over the box", () => {
+    render(<NotesWithSearch />);
+    pointer("over", "mouse");
+
+    pointer("over", "pen");
+    pointer("out", "pen");
+
+    expect(shownForPointer()).toBe(true);
+  });
+
   // On a tablet or a touch-screen laptop, the mouse pointer can be left resting
-  // on the box while the person carries on with a finger or a pen. That press
-  // must not land on a clear button the person cannot see.
+  // on the box while the person carries on with a finger or a pen. A finger's
+  // tap must not land on a clear button the person cannot see. jsdom does not
+  // aim taps, so these tests check only that the button goes; where the tap
+  // lands was checked in Chromium.
   test("goes when a finger presses the box, though a mouse pointer rests on it", () => {
     render(<NotesWithSearch />);
     pointer("over", "mouse");

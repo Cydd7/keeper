@@ -8,10 +8,10 @@ import "./Header.css";
 // button; `simple` leaves just the name, for the sign-in and loading screens.
 function Header({ onSearch, simple }) {
   const [search, setSearch] = useState("");
-  // Whether a mouse pointer is over the search box. The clear button shows
-  // then, as browsers do with their own. Only a mouse counts: on a touch
-  // screen, the tap that showed the button would land on it and clear the
-  // search.
+  // Whether to show the clear button for a mouse pointer over the search box,
+  // as browsers do with their own. Only a mouse counts: on a touch screen, the
+  // tap that showed the button would land on it and clear the search. A finger
+  // or pen pressing the box turns it off until the mouse moves again.
   const [mouseOver, setMouseOver] = useState(false);
   const dispatch = useDispatch();
 
@@ -45,9 +45,11 @@ function Header({ onSearch, simple }) {
               onPointerLeave={(event) => {
                 if (event.pointerType === "mouse") setMouseOver(false);
               }}
-              // A finger or pen pressing the box hides the button at once, even
-              // with a mouse pointer resting there: its tap would otherwise land
-              // on a button the person cannot see.
+              // A finger pressing the box hides the button at once, even with a
+              // mouse pointer resting there. Its tap is aimed when the finger
+              // lifts, so it lands in the box rather than on a button the person
+              // cannot see. A pen's tap is aimed as it touches, before this
+              // runs; hiding the button then keeps it hidden for later taps.
               onPointerDown={(event) => {
                 if (event.pointerType !== "mouse") setMouseOver(false);
               }}
