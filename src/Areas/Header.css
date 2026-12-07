@@ -53,25 +53,35 @@
 .Header-search-input::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
-  /* At 14px the cross came out pinched on standard screens. */
-  width: 16px;
-  height: 16px;
-  margin-left: 4px;
+  /* A 16px cross in a 24px target, which is easier to hit. The target reaches
+     into the box's padding, so it takes little room from the text. */
+  width: 24px;
+  height: 24px;
+  margin: -3px -6px -3px 0;
   background-color: #9aa0a6;
-  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='black' stroke-width='2.5' stroke-linecap='round'/></svg>") center / contain no-repeat;
-  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='black' stroke-width='2.5' stroke-linecap='round'/></svg>") center / contain no-repeat;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='black' stroke-width='2.5' stroke-linecap='round'/></svg>") center / 16px no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='black' stroke-width='2.5' stroke-linecap='round'/></svg>") center / 16px no-repeat;
   cursor: pointer;
 }
 .Header-search-input::-webkit-search-cancel-button:hover {
   background-color: #ddd;
 }
-/* Only while the box is in use and has text. Out of the way, it takes no room,
-   so phones show the whole placeholder and more of a search left in the box.
-   Shown on hover too, it would appear under a tap or click aimed at the end of
-   that search, and clear it. */
-.Header-search-input:placeholder-shown::-webkit-search-cancel-button,
-.Header-search-input:not(:focus)::-webkit-search-cancel-button {
+/* With nothing to clear it takes no room, so phones show the whole placeholder. */
+.Header-search-input:placeholder-shown::-webkit-search-cancel-button {
   display: none;
+}
+/* With a search left in the box it keeps its room, hidden until the box is in
+   use. If it took its room only then, it would land on the letters a tap or
+   click was aimed at, and the next one would clear the search. */
+.Header-search-input:not(:focus)::-webkit-search-cancel-button {
+  visibility: hidden;
+}
+/* A mouse pointer over the box shows it as well, as browsers do. Not a finger:
+   a tap would show it and press it in one go. */
+@media (hover: hover) and (pointer: fine) {
+  .Header-search-input:hover::-webkit-search-cancel-button {
+    visibility: visible;
+  }
 }
 /* Windows contrast themes would paint the cross in the box's own colour,
    hiding it, so there it takes the theme's text colour. */
