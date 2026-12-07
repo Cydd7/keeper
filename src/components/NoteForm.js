@@ -3,9 +3,19 @@ import "./NoteForm.css";
 
 // Sizes a textarea to its text and returns the width it was measured at.
 function fitToText(textarea) {
+  // Measuring collapses the field for a moment. A scrolled dialog or page then
+  // has nothing left to scroll and would jump to the top, so whatever is
+  // scrolled goes back to where it was.
+  const scrolled = [];
+  for (let el = textarea.parentElement; el; el = el.parentElement) {
+    if (el.scrollTop) scrolled.push([el, el.scrollTop]);
+  }
   textarea.style.height = "auto";
   const width = textarea.clientWidth;
   textarea.style.height = `${textarea.scrollHeight}px`;
+  scrolled.forEach(([el, top]) => {
+    el.scrollTop = top;
+  });
   return width;
 }
 

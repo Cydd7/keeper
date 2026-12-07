@@ -105,6 +105,65 @@ describe("when a field's width changes", () => {
   });
 });
 
+describe("when the dialog or the page around the form is scrolled", () => {
+  // jsdom has no layout. A browser asked for a field's height while the field
+  // is collapsed finds its scrollers have nothing left to scroll, and puts
+  // them back at the top. This stands in for that.
+  let scrollers;
+
+  beforeEach(() => {
+    scrollers = [];
+    jest
+      .spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get")
+      .mockImplementation(function measure() {
+        if (this.style.height === "auto") {
+          scrollers.forEach((scroller) => {
+            scroller.scrollTop = 0;
+          });
+        }
+        return 70;
+      });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    document.documentElement.scrollTop = 0;
+  });
+
+  test("typing leaves a scrolled dialog where it is", () => {
+    const dialog = document.body.appendChild(document.createElement("div"));
+    scrollers.push(dialog);
+    const props = { title: "", submitLabel: "Close", onChange() {}, onSubmit() {} };
+    const { rerender } = render(<NoteForm {...props} content="A long note" />, {
+      container: dialog,
+    });
+    dialog.scrollTop = 500;
+
+    rerender(<NoteForm {...props} content="A long note!" />);
+
+    expect(dialog.scrollTop).toBe(500);
+    dialog.remove();
+  });
+
+  test("typing leaves a scrolled page where it is", () => {
+    scrollers.push(document.documentElement);
+    const { rerender, onChange, onSubmit } = renderForm({ content: "A long draft" });
+    document.documentElement.scrollTop = 700;
+
+    rerender(
+      <NoteForm
+        title=""
+        content="A long draft!"
+        submitLabel="Add"
+        onChange={onChange}
+        onSubmit={onSubmit}
+      />
+    );
+
+    expect(document.documentElement.scrollTop).toBe(700);
+  });
+});
+
 describe("when a Windows contrast theme is turned on or off", () => {
   // Contrast themes give the fields 4px more room under the last line
   // (NoteForm.css). jsdom has no layout and no media queries; these stand in
