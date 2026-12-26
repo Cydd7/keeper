@@ -108,7 +108,22 @@ firebase deploy --only hosting
 
 - `.firebaserc` points at the original project (`keep-model`). `firebase use --add` adds yours and switches to it.
 - `npm run build` reads `.env` at build time, so build on a machine that has it.
-- CI services such as GitHub Actions set `CI=true`, which makes Create React App treat lint warnings as errors. The project currently has some, so the build fails there unless you fix them or build with `CI=false npm run build`.
+- CI services such as GitHub Actions set `CI=true`, which makes Create React App treat lint warnings as errors, so a new warning fails the build there.
+
+### Deploying with GitHub Actions
+
+Two workflows in `.github/workflows` deploy the site from GitHub:
+
+- **Deploy to Live Site** (`firebase-hosting-merge.yml`) deploys `main` to the live site after every push to it, including a merged pull request.
+- **Deploy to Preview Channel** (`firebase-hosting-pull-request.yml`) deploys each pull request to a temporary preview channel and comments its URL on the pull request. Previews expire after 7 days. Pull requests from forks are skipped.
+
+Both build with Node.js 24 and deploy to the `keep-model` project; to deploy elsewhere, change `projectId` in both files. Before they can deploy, add these under the repository's **Settings → Secrets and variables → Actions**:
+
+1. On the **Variables** tab, the seven `REACT_APP_FIREBASE_*` names and values from your `.env`. They're compiled into the site, so they don't need to be secrets. A run stops before deploying if any is missing, rather than publish a blank site.
+2. On the **Secrets** tab, `FIREBASE_SERVICE_ACCOUNT`: the JSON key of a Google Cloud service account that may deploy to Hosting.
+   1. In the Google Cloud console, open **IAM & Admin → Service Accounts** for your Firebase project and create a service account.
+   2. Give it these roles: **Firebase Hosting Admin**, **API Keys Viewer** and **Service Usage Consumer**, which deploying needs, and **Firebase Authentication Admin**, which lets each preview's address be added to Authentication's authorized domains.
+   3. On the account's **Keys** tab, choose **Add key → Create new key → JSON**. Paste the whole downloaded file as the secret's value, then delete the file.
 
 ## Project structure
 
@@ -128,6 +143,7 @@ keeper/
 │   │                     NotesArea (grid and edit pop-up), Footer, RichTextbox
 │   ├── components/       Note card, Loader, Utils (auth and Firestore helpers)
 │   └── assets/images/    icons
+├── .github/workflows/    GitHub Actions: deploy main live, pull requests to previews
 ├── firebase.json         Firebase Hosting config
 └── .firebaserc           default Firebase project
 ```

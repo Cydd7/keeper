@@ -1,3 +1,7 @@
+// The toolbar's links act as buttons: jQuery reads their data-command on click.
+// Turning them into real buttons would change this page, so the rule that wants
+// a real address in every href is off for this file only.
+/* eslint-disable jsx-a11y/anchor-is-valid */
 import React from "react";
 import $ from "jquery";
 import "./RickTextbox.css";
@@ -41,17 +45,17 @@ function RichTextbox() {
 
   $(".toolbar a").on("click", function (e) {
     var command = $(this).data("command");
-    if (command == "h1" || command == "h2" || command == "p") {
+    if (command === "h1" || command === "h2" || command === "p") {
       document.execCommand("formatBlock", false, command);
     }
-    if (command == "forecolor" || command == "backcolor") {
+    if (command === "forecolor" || command === "backcolor") {
       document.execCommand(
         $(this).data("command"),
         false,
         $(this).data("value")
       );
     }
-    if (command == "createlink") {
+    if (command === "createlink") {
       const url = prompt("Enter the link here: ", "http://");
       document.execCommand($(this).data("command"), false, url);
     } else document.execCommand($(this).data("command"), false, null);

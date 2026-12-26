@@ -1,0 +1,67 @@
+name: Deploy to Live Site
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# One live deploy at a time, so an older build can't finish last and stay
+# live. A run still waiting its turn gives way to a newer push.
+concurrency:
+  group: firebase-hosting-live
+  cancel-in-progress: false
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    # The app's Firebase config, compiled into the site. It isn't secret, so it
+    # lives in repository variables (see the README).
+    env:
+      REACT_APP_FIREBASE_API_KEY: ${{ vars.REACT_APP_FIREBASE_API_KEY }}
+      REACT_APP_FIREBASE_AUTH_DOMAIN: ${{ vars.REACT_APP_FIREBASE_AUTH_DOMAIN }}
+      REACT_APP_FIREBASE_PROJECT_ID: ${{ vars.REACT_APP_FIREBASE_PROJECT_ID }}
+      REACT_APP_FIREBASE_STORAGE_BUCKET: ${{ vars.REACT_APP_FIREBASE_STORAGE_BUCKET }}
+      REACT_APP_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.REACT_APP_FIREBASE_MESSAGING_SENDER_ID }}
+      REACT_APP_FIREBASE_APP_ID: ${{ vars.REACT_APP_FIREBASE_APP_ID }}
+      REACT_APP_FIREBASE_MEASUREMENT_ID: ${{ vars.REACT_APP_FIREBASE_MEASUREMENT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Firebase 13 needs Node.js 24.12 or later.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # Without the config the build still succeeds, but the site is blank.
+      - name: Check the Firebase config
+        run: |
+          status=0
+          for name in REACT_APP_FIREBASE_API_KEY REACT_APP_FIREBASE_AUTH_DOMAIN \
+            REACT_APP_FIREBASE_PROJECT_ID REACT_APP_FIREBASE_STORAGE_BUCKET \
+            REACT_APP_FIREBASE_MESSAGING_SENDER_ID REACT_APP_FIREBASE_APP_ID \
+            REACT_APP_FIREBASE_MEASUREMENT_ID; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Repository variable $name is not set"
+              status=1
+            fi
+          done
+          exit "$status"
+
+      # Install dependencies and compile your app
+      - name: Install & Build
+        run: |
+          npm ci
+          npm run build
+
+      # Deploy directly to your live production channel
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: "${{ secrets.GITHUB_TOKEN }}"
+          firebaseServiceAccount: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}"
+          projectId: keep-model
+          channelId: live
