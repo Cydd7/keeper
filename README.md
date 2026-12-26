@@ -78,6 +78,12 @@ These values are compiled into the JavaScript bundle. That is normal for Firebas
 
 `npm start` and the tests read `.env`, but `npm run build` reads `.env.production` first. That file is committed with the original project's config (`keep-model`), and the GitHub Actions deploys build with it. If you deploy your own project, put your values in `.env.production` too.
 
+> **Email from Google about a public API key?** This repository is public, so GitHub's secret scanning reports the API key in `.env.production` to Google, and Google Cloud may then email the project's owners about it. Firebase says keys restricted to Firebase APIs don't need to be kept secret ([Firebase's API key guide](https://firebase.google.com/docs/projects/api-keys)).
+>
+> - **Check the key.** In the Google Cloud console, open **APIs & Services → Credentials** for the project and open the key, usually **Browser key (auto created by Firebase)**. Under **API restrictions** it should be set to **Restrict key** and allow only APIs on [Firebase's list](https://firebase.google.com/docs/projects/api-keys#faq-required-apis-for-restricted-firebase-api-key), never the **Generative Language API**. The site needs five of them, and the first three don't have "Firebase" in their names: **Identity Toolkit API** and **Token Service API** (sign-in), **Cloud Firestore API** (notes), and **Firebase Installations API** and **Firebase Management API** (Analytics). If you change the list, remove only APIs that aren't on Firebase's list, make sure those five are selected, and leave **Application restrictions** as they are. Then sign in on the site a few minutes later to check it still works.
+> - **Don't delete it,** in the console or from `.env.production`. Deleting it in the console would stop sign-in and notes on the live site, and the next GitHub Actions deploy without it in `.env.production` would load blank. Taking it out wouldn't hide it anyway: it's in the site's JavaScript and in this repository's history.
+> - **To replace it,** open the key and click **Rotate key**, which makes a new key with the same restrictions and keeps the old one working. Put the new key in `.env.production` (and in your `.env` if it uses the same key) and merge that to `main` so the site redeploys. Everyone then has to sign in again, because Firebase keeps each sign-in under the API key, so make sure you know your password. Once the **Deploy to Live Site** run for that merge has succeeded on GitHub's **Actions** tab, wait a day before you delete the old key with **Delete the previous key** on the new key's page: browsers can keep the old page for an hour, and open tabs keep it until they're reloaded. GitHub reports the new key to Google too, so another email may follow.
+
 ### 4. Run the app
 
 ```bash
@@ -100,6 +106,8 @@ Then open <http://localhost:3000>. The sign-in form is prefilled with the live d
 
 The project is set up for [Firebase Hosting](https://firebase.google.com/docs/hosting): `firebase.json` serves the `build/` folder and rewrites every path to `index.html`, so client-side routes survive a page refresh.
 
+To deploy your own project, first put its values in `.env.production` (see step 3), then run:
+
 ```bash
 npm install -g firebase-tools
 firebase login
@@ -109,12 +117,12 @@ firebase deploy --only hosting
 ```
 
 - `.firebaserc` points at the original project (`keep-model`). `firebase use --add` adds yours and switches to it.
-- `npm run build` takes the Firebase config from `.env.production`, which is committed, so it doesn't need `.env` (see step 3).
+- `npm run build` takes the Firebase config from `.env.production`, not `.env`, and the committed file holds the original project's config.
 - CI services such as GitHub Actions set `CI=true`, which makes Create React App treat lint warnings as errors, so a new warning fails the build there.
 
 ### Deploying with GitHub Actions
 
-Two workflows in `.github/workflows` deploy the site from GitHub to the `keep-model` project. To deploy elsewhere, change `projectId` in both files.
+Two workflows in `.github/workflows` deploy the site from GitHub to the `keep-model` project. To deploy elsewhere, change `projectId` in both files, put that project's config in `.env.production`, and create the secret below with a service account from that project.
 
 - **Deploy to Live Site** (`firebase-hosting-merge.yml`) builds `main` and deploys it to the live site after every push to it, including a merged pull request.
 - **Deploy to Preview Channel** (`firebase-hosting-pull-request.yml`) builds each pull request, deploys it to a temporary preview channel and comments its URL on the pull request. Previews expire after 7 days. Pull requests from forks don't get the secret below, so their runs fail at the deploy step.
@@ -124,8 +132,8 @@ Both build with the runner's own Node.js and take the app's Firebase config from
 Before the workflows can deploy, add a secret named `FIREBASE_SERVICE_ACCOUNT` under the repository's **Settings → Secrets and variables → Actions**. Its value is the JSON key of a Google Cloud service account that may deploy to Hosting:
 
 1. In the Google Cloud console, open **IAM & Admin → Service Accounts** for your Firebase project and create a service account.
-2. Give it these roles: **Firebase Hosting Admin**, **API Keys Viewer** and **Service Usage Consumer**, which deploying needs, and **Firebase Authentication Admin**, which lets each preview's address be added to Authentication's authorized domains.
-3. On the account's **Keys** tab, choose **Add key → Create new key → JSON**. Paste the whole downloaded file as the secret's value, then delete the file.
+2. Give it the roles that deploying needs: **Firebase Hosting Admin**, **API Keys Viewer** and **Service Usage Consumer**. The deploy action's own setup guide also lists **Firebase Authentication Admin**, which adds each preview's address to Authentication's authorized domains. Leave it out: email and password sign-in doesn't use that list, previews still deploy without it, and it would let anyone holding the service account's key read and change your users' accounts.
+3. On the account's **Keys** tab, choose **Add key → Create new key → JSON**. Print the downloaded file on one line with `jq -c . key.json` (use the file's name), paste that line as the secret's value, then delete the file. Pasting the whole file also works, but GitHub masks each line of a secret in the logs separately, and the file has `{` and `}` on lines of their own, so every brace in the logs would show as `***`.
 
 The preview workflow adds its check and comment to the pull request with the repository's default token, so **Settings → Actions → General → Workflow permissions** must be set to **Read and write permissions**.
 
