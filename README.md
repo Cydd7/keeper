@@ -112,15 +112,15 @@ firebase deploy --only hosting
 
 ### Deploying with GitHub Actions
 
-Two workflows in `.github/workflows` deploy the site from GitHub:
+Two workflows in `.github/workflows` deploy the site from GitHub to the `keep-model` project. To deploy elsewhere, change `projectId` in both files.
 
-- **Deploy to Live Site** (`firebase-hosting-merge.yml`) deploys `main` to the live site after every push to it, including a merged pull request.
-- **Deploy to Preview Channel** (`firebase-hosting-pull-request.yml`) deploys each pull request to a temporary preview channel and comments its URL on the pull request. Previews expire after 7 days. Pull requests from forks are skipped.
+- **Deploy to Live Site** (`firebase-hosting-merge.yml`) builds `main` and deploys it to the live site after every push to it, including a merged pull request. It builds with the runner's own Node.js and without the `REACT_APP_FIREBASE_*` values below, so the site it deploys has no Firebase config and loads blank (see "Blank page?" above).
+- **Deploy to Preview Channel** (`firebase-hosting-pull-request.yml`) builds each pull request with Node.js 24, deploys it to a temporary preview channel and comments its URL on the pull request. Previews expire after 7 days. Pull requests from forks are skipped.
 
-Both build with Node.js 24 and deploy to the `keep-model` project; to deploy elsewhere, change `projectId` in both files. Before they can deploy, add these under the repository's **Settings → Secrets and variables → Actions**:
+Before they can deploy, add these under the repository's **Settings → Secrets and variables → Actions**:
 
-1. On the **Variables** tab, the seven `REACT_APP_FIREBASE_*` names and values from your `.env`. They're compiled into the site, so they don't need to be secrets. A run stops before deploying if any is missing, rather than publish a blank site.
-2. On the **Secrets** tab, `FIREBASE_SERVICE_ACCOUNT`: the JSON key of a Google Cloud service account that may deploy to Hosting.
+1. On the **Variables** tab, the seven `REACT_APP_FIREBASE_*` names and values from your `.env`, for the preview workflow's build. They're compiled into the site, so they don't need to be secrets. A preview run stops before deploying if any is missing, rather than publish a blank site.
+2. On the **Secrets** tab, `FIREBASE_SERVICE_ACCOUNT`, which both workflows use: the JSON key of a Google Cloud service account that may deploy to Hosting.
    1. In the Google Cloud console, open **IAM & Admin → Service Accounts** for your Firebase project and create a service account.
    2. Give it these roles: **Firebase Hosting Admin**, **API Keys Viewer** and **Service Usage Consumer**, which deploying needs, and **Firebase Authentication Admin**, which lets each preview's address be added to Authentication's authorized domains.
    3. On the account's **Keys** tab, choose **Add key → Create new key → JSON**. Paste the whole downloaded file as the secret's value, then delete the file.
