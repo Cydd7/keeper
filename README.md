@@ -76,6 +76,8 @@ REACT_APP_FIREBASE_MEASUREMENT_ID=<measurementId>
 
 These values are compiled into the JavaScript bundle. That is normal for Firebase web apps: the config only identifies your project, and the security rules above are what protect the data.
 
+`npm start` and the tests read `.env`, but `npm run build` reads `.env.production` first. That file is committed with the original project's config (`keep-model`), and the GitHub Actions deploys build with it. If you deploy your own project, put your values in `.env.production` too.
+
 ### 4. Run the app
 
 ```bash
@@ -107,23 +109,25 @@ firebase deploy --only hosting
 ```
 
 - `.firebaserc` points at the original project (`keep-model`). `firebase use --add` adds yours and switches to it.
-- `npm run build` reads `.env` at build time, so build on a machine that has it.
+- `npm run build` takes the Firebase config from `.env.production`, which is committed, so it doesn't need `.env` (see step 3).
 - CI services such as GitHub Actions set `CI=true`, which makes Create React App treat lint warnings as errors, so a new warning fails the build there.
 
 ### Deploying with GitHub Actions
 
-Two workflows in `.github/workflows` deploy the site from GitHub:
+Two workflows in `.github/workflows` deploy the site from GitHub to the `keep-model` project. To deploy elsewhere, change `projectId` in both files.
 
-- **Deploy to Live Site** (`firebase-hosting-merge.yml`) deploys `main` to the live site after every push to it, including a merged pull request.
-- **Deploy to Preview Channel** (`firebase-hosting-pull-request.yml`) deploys each pull request to a temporary preview channel and comments its URL on the pull request. Previews expire after 7 days. Pull requests from forks are skipped.
+- **Deploy to Live Site** (`firebase-hosting-merge.yml`) builds `main` and deploys it to the live site after every push to it, including a merged pull request.
+- **Deploy to Preview Channel** (`firebase-hosting-pull-request.yml`) builds each pull request, deploys it to a temporary preview channel and comments its URL on the pull request. Previews expire after 7 days. Pull requests from forks don't get the secret below, so their runs fail at the deploy step.
 
-Both build with Node.js 24 and deploy to the `keep-model` project; to deploy elsewhere, change `projectId` in both files. Before they can deploy, add these under the repository's **Settings → Secrets and variables → Actions**:
+Both build with the runner's own Node.js and take the app's Firebase config from `.env.production` (see step 3 above). Without that file, the sites they deploy would have no Firebase config and load blank.
 
-1. On the **Variables** tab, the seven `REACT_APP_FIREBASE_*` names and values from your `.env`. They're compiled into the site, so they don't need to be secrets. A run stops before deploying if any is missing, rather than publish a blank site.
-2. On the **Secrets** tab, `FIREBASE_SERVICE_ACCOUNT`: the JSON key of a Google Cloud service account that may deploy to Hosting.
-   1. In the Google Cloud console, open **IAM & Admin → Service Accounts** for your Firebase project and create a service account.
-   2. Give it these roles: **Firebase Hosting Admin**, **API Keys Viewer** and **Service Usage Consumer**, which deploying needs, and **Firebase Authentication Admin**, which lets each preview's address be added to Authentication's authorized domains.
-   3. On the account's **Keys** tab, choose **Add key → Create new key → JSON**. Paste the whole downloaded file as the secret's value, then delete the file.
+Before the workflows can deploy, add a secret named `FIREBASE_SERVICE_ACCOUNT` under the repository's **Settings → Secrets and variables → Actions**. Its value is the JSON key of a Google Cloud service account that may deploy to Hosting:
+
+1. In the Google Cloud console, open **IAM & Admin → Service Accounts** for your Firebase project and create a service account.
+2. Give it these roles: **Firebase Hosting Admin**, **API Keys Viewer** and **Service Usage Consumer**, which deploying needs, and **Firebase Authentication Admin**, which lets each preview's address be added to Authentication's authorized domains.
+3. On the account's **Keys** tab, choose **Add key → Create new key → JSON**. Paste the whole downloaded file as the secret's value, then delete the file.
+
+The preview workflow adds its check and comment to the pull request with the repository's default token, so **Settings → Actions → General → Workflow permissions** must be set to **Read and write permissions**.
 
 ## Project structure
 
@@ -144,6 +148,7 @@ keeper/
 │   ├── components/       Note card, Loader, Utils (auth and Firestore helpers)
 │   └── assets/images/    icons
 ├── .github/workflows/    GitHub Actions: deploy main live, pull requests to previews
+├── .env.production       Firebase config for production builds
 ├── firebase.json         Firebase Hosting config
 └── .firebaserc           default Firebase project
 ```
